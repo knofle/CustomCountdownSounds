@@ -119,8 +119,17 @@ local mplusDungeons_121 = {
     { key = "kings_rest",              label = "Kings' Rest",             color = "|cffd4af37", icon = 2011123, zoneID = 1762, data = function() return CCS_Spells_Mplus_KingsRest             end },
 }
 
--- Season 3 (12.2) dungeons, not added yet.
+-- Season 3 (12.2). Magister's Terrace and Maisara Caverns reuse the S1 data.
+-- New icons are the journal's small button art, may need swapping.
 local mplusDungeons_122 = {
+    { key = "magisters_terrace",       label = "Magister's Terrace",      color = "|cffda8b45", icon = 7439625, zoneID = 2811, data = function() return CCS_Spells_Mplus_MagistersTerrace      end },
+    { key = "maisara_caverns",         label = "Maisara Caverns",         color = "|cff7ec87e", icon = 7322719, zoneID = 2874, data = function() return CCS_Spells_Mplus_MaisaraCaverns         end },
+    { key = "thraegars_stand",         label = "Thraegar's Stand",        color = "|cffd9a441", icon = 8500167, zoneID = 3062, data = function() return CCS_Spells_Mplus_ThraegarsStand         end },
+    { key = "sanguine_depths",         label = "Sanguine Depths",         color = "|cffc0404a", icon = 3759932, zoneID = 2284, data = function() return CCS_Spells_Mplus_SanguineDepths         end },
+    { key = "uldaman",                 label = "Uldaman: Legacy of Tyr",  color = "|cffe0b060", icon = 4746642, zoneID = 2451, data = function() return CCS_Spells_Mplus_Uldaman                end },
+    { key = "iron_docks",              label = "Iron Docks",              color = "|cffb0b0b0", icon = 1060552, zoneID = 1195, data = function() return CCS_Spells_Mplus_IronDocks              end },
+    { key = "the_stonecore",           label = "The Stonecore",           color = "|cff8fa07a", icon = 460872,  zoneID = 725,  data = function() return CCS_Spells_Mplus_TheStonecore           end },
+    { key = "the_underrot",            label = "The Underrot",            color = "|cff9a6ac0", icon = 2178736, zoneID = 1841, data = function() return CCS_Spells_Mplus_TheUnderrot            end },
 }
 
 -- All seasons stay loaded; dropdown only picks which the UI shows.

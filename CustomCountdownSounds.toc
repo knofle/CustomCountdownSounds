@@ -49,3 +49,9 @@ data\S2\m_voidscar_arena.lua
 
 # Season 3
 data\S3\r_the_worldcore.lua
+data\S3\m_thraegars_stand.lua
+data\S3\m_sanguine_depths.lua
+data\S3\m_uldaman.lua
+data\S3\m_iron_docks.lua
+data\S3\m_the_stonecore.lua
+data\S3\m_the_underrot.lua
