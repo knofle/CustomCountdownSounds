@@ -2,7 +2,7 @@
 ## Title: Custom Countdown Sounds
 ## Notes: Private aura sounds for Midnight bosses.
 ## Author: Knofle
-## Version: 0.8.2
+## Version: @project-version@
 ## SavedVariables: CCS_DB
 ## IconTexture: Interface\AddOns\CustomCountdownSounds\icon.tga
 ## X-Curse-Project-ID: 1443688

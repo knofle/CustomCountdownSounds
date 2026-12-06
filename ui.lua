@@ -1976,6 +1976,12 @@ local function BuildCCSOptions(panel, isStandalone)
     title:SetPoint("TOPLEFT", 16, -8)
     title:SetText(CATEGORY_NAME)
 
+    local version = C_AddOns.GetAddOnMetadata(addonName, "Version") or ""
+    if version:find("^@") then version = "dev" end
+    local versionText = makeFontString(topBlock, "ARTWORK", "GameFontDisableSmall")
+    versionText:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 6, 1)
+    versionText:SetText(version)
+
     local loadDefaultsBtn = CreateFrame("Button", nil, topBlock, "UIPanelButtonTemplate")
     loadDefaultsBtn:SetSize(70, 20)
     loadDefaultsBtn:SetPoint("RIGHT", topBlock, "TOPRIGHT", -42, -14)
