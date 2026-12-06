@@ -1,5 +1,5 @@
 -- data/S3/m_thraegars_stand.lua
--- Season 3 (12.2), new dungeon. DRAFT from the journal only (no PTR logs yet, Dec 2026).
+-- Season 3 (12.2), new dungeon. ALPHA, from the journal only (no PTR logs yet, Dec 2026).
 -- The journal shows few player auras here, so this list is thin. Verify against logs.
 
 CCS_Spells_Mplus_ThraegarsStand = {
@@ -36,7 +36,6 @@ CCS_Spells_Mplus_ThraegarsStand = {
         journalEncounterID = 2915,
         abilities = {
             { key = "ts_impaled",                   label = "Impaled",                          privateID = 1321373,                soundM = nil,                           advanced = true }, -- journal, 5s stun
-            { key = "ts_venerating_reprisal",       label = "Venerating Reprisal",              privateID = 1322577,                soundM = nil,                           advanced = true }, -- journal, group-wide damage 15s
         },
     },
 }

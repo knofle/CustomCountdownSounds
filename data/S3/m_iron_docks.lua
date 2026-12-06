@@ -1,5 +1,5 @@
 -- data/S3/m_iron_docks.lua
--- Season 3 (12.2). DRAFT from the journal only (no PTR logs yet, Dec 2026).
+-- Season 3 (12.2). ALPHA, from the journal only (no PTR logs yet, Dec 2026).
 -- Only journal spells whose tooltip shows an aura on players. Verify against logs.
 
 CCS_Spells_Mplus_IronDocks = {
@@ -36,7 +36,7 @@ CCS_Spells_Mplus_IronDocks = {
         journalInstanceID = 558,
         journalEncounterID = 1237,
         abilities = {
-            { key = "idk_fixate",                   label = "Fixate",                           privateID = 178139,                 soundM = nil,                           advanced = true }, -- journal, caged beast fixate
+            { key = "idk_fixate",                   label = "Fixate",                           privateID = 178139,                 soundM = "file:fixate", }, -- journal, caged beast fixate
             { key = "idk_acid_splash",              label = "Acid Splash",                      privateID = 178156,                 soundM = nil,                           advanced = true }, -- journal, dot
             { key = "idk_deafening_roar",           label = "Deafening Roar",                   privateID = 1322330,                soundM = nil,                           advanced = true }, -- journal, silence 10s
         },

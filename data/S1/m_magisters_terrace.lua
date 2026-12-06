@@ -66,7 +66,7 @@ CCS_Spells_Mplus_MagistersTerrace = {
             { key = "mt_shhhh",              label = "Shhhh!",             privateID = 1270762, soundM = nil, advanced = true }, -- 5/6, 6s stun
             { key = "mt_arcane_prison",      label = "Arcane Prison",      privateID = 1237728, soundM = nil, advanced = true }, -- 5/6, stun
             { key = "mt_devouring_strike",   label = "Devouring Strike",   privateID = 1264687, soundM = nil, advanced = true }, -- 4/6, heal absorb
-            { key = "mt_void_bomb",          label = "Void Bomb",          privateID = 1248138, soundM = nil, advanced = true }, -- 4/6, group damage on expiry
+            { key = "mt_void_bomb",          label = "Void Bomb",          privateID = 1248138, soundM = {"file:bomb","file:5s"}, }, -- 4/6, group damage on expiry
             { key = "mt_polymorph",          label = "Polymorph",          privateID = 468966,  soundM = nil, advanced = true }, -- 4/6, magic
             { key = "mt_flamestrike",        label = "Flamestrike",        privateID = 427473,  soundM = nil, advanced = true }, -- 3/6, ground dot
             { key = "mt_consuming_void",     label = "Consuming Void",     privateID = 1245068, soundM = nil, advanced = true }, -- 3/6, magic dot

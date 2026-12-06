@@ -1,5 +1,5 @@
 -- data/S3/m_sanguine_depths.lua
--- Season 3 (12.2). DRAFT from 6 PTR keystone runs (+17 to +20), Dec 2026.
+-- Season 3 (12.2). ALPHA, from 6 PTR keystone runs (+17 to +20), Dec 2026.
 -- "logs N/6" = seen in N of 6 runs (bosses: N of the boss pulls).
 -- Not verified as private auras yet.
 
@@ -12,7 +12,7 @@ CCS_Spells_Mplus_SanguineDepths = {
         journalInstanceID = 1189,
         journalEncounterID = 2388,
         abilities = {
-            { key = "sd_severing_smash",            label = "Severing Smash",                   privateID = {1320222, 1320229},     soundM = nil,                           advanced = true }, -- logs 6/6, journal 319685
+            { key = "sd_severing_smash",            label = "Severing Smash",                   privateID = {1320222, 1320229},     soundM = {"file:spread","file:4s"}, }, -- logs 6/6, 4s in logs, journal 319685
             { key = "sd_severed_essence",           label = "Severed Essence",                  privateID = 1320211,                soundM = nil,                           advanced = true }, -- logs 6/6
             { key = "sd_coalesced_essence",         label = "Coalesced Essence",                privateID = 319687,                 soundM = nil,                           advanced = true }, -- logs 6/6, journal 319684
         },
@@ -26,7 +26,7 @@ CCS_Spells_Mplus_SanguineDepths = {
         journalInstanceID = 1189,
         journalEncounterID = 2415,
         abilities = {
-            { key = "sd_castigate",                 label = "Castigate",                        privateID = 322554,                 soundM = nil,                           advanced = true }, -- logs 6/7, 6yd splash
+            { key = "sd_castigate",                 label = "Castigate",                        privateID = 322554,                 soundM = "file:spread", }, -- logs 6/7, 6s in logs, 6yd splash
             { key = "sd_residue",                   label = "Residue",                          privateID = 1320913,                soundM = nil,                           advanced = true }, -- logs 6/7
             { key = "sd_sintouched_anima",          label = "Sintouched Anima",                 privateID = 328494,                 soundM = nil,                           advanced = true }, -- logs 3/7, curse stun
         },
@@ -55,7 +55,7 @@ CCS_Spells_Mplus_SanguineDepths = {
         journalInstanceID = 1189,
         journalEncounterID = 2407,
         abilities = {
-            { key = "sd_wicked_rush",               label = "Wicked Rush",                      privateID = {323845, 331415},       soundM = nil,                           advanced = true }, -- logs 6/6, targeted 10s
+            { key = "sd_wicked_rush",               label = "Wicked Rush",                      privateID = {323845, 331415},       soundM = {"file:targeted","file:4,5s"}, }, -- logs 6/6, 4.6s in logs (tooltip says 10s)
         },
     },
 
@@ -73,7 +73,7 @@ CCS_Spells_Mplus_SanguineDepths = {
             { key = "sd_animated_weapon",           label = "Animated Weapon",                  privateID = 1331767,                soundM = nil,                           advanced = true }, -- logs 6/6
             { key = "sd_wrack_soul",                label = "Wrack Soul",                       privateID = 321038,                 soundM = nil,                           advanced = true }, -- logs 6/6
             { key = "sd_paper_cuts",                label = "Paper Cuts",                       privateID = 1322559,                soundM = nil,                           advanced = true }, -- logs 6/6
-            { key = "sd_umbral_eruption",           label = "Umbral Eruption",                  privateID = {1322101, 1322104},     soundM = nil,                           advanced = true }, -- logs 6/6
+            { key = "sd_umbral_eruption",           label = "Umbral Eruption",                  privateID = {1322101, 1322104},     soundM = {"file:spread","file:3,5s"}, }, -- logs 6/6, 3.5s in logs (tooltip says 10s)
             { key = "sd_engorge",                   label = "Engorge",                          privateID = 1322120,                soundM = nil,                           advanced = true }, -- logs 6/6
             { key = "sd_severing_slice",            label = "Severing Slice",                   privateID = 322429,                 soundM = nil,                           advanced = true }, -- logs 6/6
             { key = "sd_bludgeoning_bashes",        label = "Bludgeoning Bashes",               privateID = 1322961,                soundM = nil,                           advanced = true }, -- logs 6/6

@@ -1,5 +1,5 @@
 -- data/S3/m_the_stonecore.lua
--- Season 3 (12.2). DRAFT from the journal only (no PTR logs yet, Dec 2026).
+-- Season 3 (12.2). ALPHA, from the journal only (no PTR logs yet, Dec 2026).
 -- Only journal spells whose tooltip shows an aura on players. Verify against logs.
 
 CCS_Spells_Mplus_TheStonecore = {
@@ -47,7 +47,7 @@ CCS_Spells_Mplus_TheStonecore = {
         journalInstanceID = 67,
         journalEncounterID = 113,
         abilities = {
-            { key = "sc_searing_curse",             label = "Searing Curse",                    privateID = 1323573,                soundM = nil,                           advanced = true }, -- journal, curse dot + heal absorb
+            { key = "sc_searing_curse",             label = "Searing Curse",                    privateID = 1323573,                soundM = "file:curse", }, -- journal, curse dot + heal absorb
             { key = "sc_ascension",                 label = "Ascension",                        privateID = 1323695,                soundM = nil,                           advanced = true }, -- journal, dot
         },
     },
