@@ -580,6 +580,8 @@ local RAID_COLORS = {
     ["The Tidebound Grotto"] = "|cff4dabd7",
     -- 12.1.5
     ["The Unbinding of Kith'ix"] = "|cffc17de8",
+    -- 12.2.0
+    ["The Worldcore"]       = "|cffe0a93c",
 }
 
 local RAID_ICONS = {
@@ -593,6 +595,8 @@ local RAID_ICONS = {
     ["The Tidebound Grotto"] = 3012069,  -- placeholder
     -- 12.1.5
     ["The Unbinding of Kith'ix"] = 8214194,
+    -- 12.2.0
+    ["The Worldcore"]       = 8572861,   -- placeholder (journal button art)
 }
 
 ------------------------------------------------------------

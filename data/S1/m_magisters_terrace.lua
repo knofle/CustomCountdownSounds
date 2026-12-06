@@ -4,7 +4,10 @@ CCS_Spells_Mplus_MagistersTerrace = {
     {
         raid    = "Magister's Terrace",
         boss    = "Arcanotron Custos",
+        bossKey = "mt_arcanotron",
         section = "Arcanotron Custos",
+        journalInstanceID = 1300,
+        journalEncounterID = 2659,
         abilities = {
             { key = "mt_arcane_residue",     label = "Arcane Residue",     privateID = 1214089, soundM = nil, advanced = true }, -- 12.2 PTR logs 5/5
             { key = "mt_unstable_energy",    label = "Unstable Energy",    privateID = 1243905, soundM = nil, advanced = true }, -- 12.2 PTR logs 5/5
@@ -15,7 +18,10 @@ CCS_Spells_Mplus_MagistersTerrace = {
     {
         raid    = "Magister's Terrace",
         boss    = "Seranel Sunlash",
+        bossKey = "mt_seranel",
         section = "Seranel Sunlash",
+        journalInstanceID = 1300,
+        journalEncounterID = 2661,
         abilities = {
             { key = "mt_runic_mark",        label = "Runic Mark",         privateID = 1225792, soundM = "clear"  },
             { key = "mt_null_reaction",      label = "Null Reaction",      privateID = 1246446, soundM = nil, advanced = true }, -- 12.2 PTR logs 4/4
@@ -28,7 +34,10 @@ CCS_Spells_Mplus_MagistersTerrace = {
     {
         raid    = "Magister's Terrace",
         boss    = "Gemellus",
+        bossKey = "mt_gemellus",
         section = "Gemellus",
+        journalInstanceID = 1300,
+        journalEncounterID = 2660,
         abilities = {
             { key = "mt_neural_link",        label = "Neural Link",       privateID = 1253709, soundM = "break"  },
             --{ key = "mt_cosmic_sting",       label = "Cosmic Sting",      privateID = 1223958, soundM = {"drop","file:ccs4s"}  }, --not private
@@ -43,7 +52,10 @@ CCS_Spells_Mplus_MagistersTerrace = {
     
     raid    = "Magister's Terrace",
         boss    = "Degentrius",
+        bossKey = "mt_degentrius",
         section = "Degentrius",
+        journalInstanceID = 1300,
+        journalEncounterID = 2662,
         abilities = {
             { key = "mt_unstable_void_essence",         label = "Unstable Void Essence",        privateID = 1215157, soundM = nil  },
             { key = "mt_entropy_orb",                   label = "Entropy Orb",                  privateID = 1269631, soundM = nil  },
@@ -54,6 +66,7 @@ CCS_Spells_Mplus_MagistersTerrace = {
     {
         raid    = "Magister's Terrace",
         boss    = "Trash mob abilities",
+        bossKey = "mt_trash",
         section = "Trash mob abilities",
         abilities = {
             -- From 12.2 PTR logs (6 keys). "N/6" = seen in N runs.
