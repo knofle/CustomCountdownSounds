@@ -580,6 +580,10 @@ local RAID_COLORS = {
     ["The Tidebound Grotto"] = "|cff4dabd7",
     -- 12.1.5
     ["The Unbinding of Kith'ix"] = "|cffc17de8",
+    -- WoW: Forever
+    ["Barrow Deeps"]        = "|cff8fb8e0",
+    ["Hyjal Summit"]        = "|cff5fd08a",
+    ["Onyxia's Lair"]       = "|cffd8603a",
 }
 
 local RAID_ICONS = {
@@ -2233,10 +2237,11 @@ local function BuildCCSOptions(panel, isStandalone)
     seasonDD._noGreen  = true
     seasonDD._noScroll = true
     seasonDD:SetPoint("LEFT", seasonLbl, "RIGHT", 6, 0)
-    seasonDD:SetItems({
-        { label = "S1", value = "S1" },
-        { label = "S2", value = "S2" },
-    })
+    local seasonItems = {}
+    for _, s in ipairs(CCS.SEASON_ORDER) do
+        seasonItems[#seasonItems + 1] = { label = (s == "F") and "Forever" or s, value = s }
+    end
+    seasonDD:SetItems(seasonItems)
     seasonDD:SetValue(CCS.GetSeason())
     seasonDD:SetOnSelect(function(v)
         withCombatGuard(function()

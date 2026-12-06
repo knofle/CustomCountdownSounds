@@ -30,6 +30,8 @@ local function getCurrentDifficulty()
         if difficultyID == 16 or difficultyID == 233 then return "M"
         elseif difficultyID == 15 then return "H"
         end
+        -- WoW: Forever raids have one difficulty with its own ID: use Heroic data.
+        if CCS.IsForever then return "H" end
         -- /ccs test: any raid difficulty loads as Heroic. Session-only.
         if CCS._testMode then return "H" end
     elseif instanceType == "party" then
@@ -92,9 +94,15 @@ local dbDefaults = {
 -- view onto the current season, swapped by SetSeason.
 CCS_Spells_Raid_S1 = CCS_Spells_Raid_S1 or {}
 CCS_Spells_Raid_S2 = CCS_Spells_Raid_S2 or {}
+CCS_Spells_Raid_F  = CCS_Spells_Raid_F  or {}
 CCS_Spells_Raid    = CCS_Spells_Raid_S1
 
 local _, _, _, tocVersion = GetBuildInfo()
+
+-- WoW: Forever (interface 16001) runs the Midnight addon API but has its own
+-- raids and no Mythic+. It only sees the Forever season.
+CCS.IsForever = tocVersion < 100000
+if CCS.IsForever then CCS.MPLUS_ENABLED = false end
 
 local mplusDungeons_120 = {
     { key = "magisters_terrace",       label = "Magister's Terrace",      color = "|cffda8b45", icon = 7439625, zoneID = 2811, data = function() return CCS_Spells_Mplus_MagistersTerrace      end },
@@ -119,12 +127,19 @@ local mplusDungeons_121 = {
 }
 
 -- All seasons stay loaded; dropdown only picks which the UI shows.
-CCS.SeasonRaids    = { S1 = CCS_Spells_Raid_S1, S2 = CCS_Spells_Raid_S2 }
-CCS.SeasonDungeons = { S1 = mplusDungeons_120,  S2 = mplusDungeons_121 }
-CCS.SEASON_ORDER   = { "S1", "S2" }
+if CCS.IsForever then
+    CCS.SeasonRaids    = { F = CCS_Spells_Raid_F }
+    CCS.SeasonDungeons = { F = {} }
+    CCS.SEASON_ORDER   = { "F" }
+else
+    CCS.SeasonRaids    = { S1 = CCS_Spells_Raid_S1, S2 = CCS_Spells_Raid_S2 }
+    CCS.SeasonDungeons = { S1 = mplusDungeons_120,  S2 = mplusDungeons_121 }
+    CCS.SEASON_ORDER   = { "S1", "S2" }
+end
+CCS.SEASON_NAMES = { S1 = "Season 1", S2 = "Season 2", F = "Forever" }
 
 -- Season defaults by patch (S2 on 12.1+, else S1), session-only.
-local _season = (tocVersion >= 120100) and "S2" or "S1"
+local _season = CCS.IsForever and "F" or (tocVersion >= 120100) and "S2" or "S1"
 
 function CCS.GetSeason() return _season end
 
@@ -908,7 +923,7 @@ end
 -- or longer can no longer play. On that patch (and later) treat such long
 -- countdown defaults as absent, so they drop out of the UI and never register,
 -- without having to edit every data file. Pre-12.1.5 builds are unaffected.
-local _capCountdowns = (tocVersion or 0) >= 120105
+local _capCountdowns = CCS.IsForever or (tocVersion or 0) >= 120105
 local function countdownTooLong(key)
     if type(key) ~= "string" then return false end
     local whole, frac = key:match("^file:(%d+),?(%d*)s")
