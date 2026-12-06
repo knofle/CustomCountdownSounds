@@ -1,5 +1,13 @@
 # Custom Countdown Sounds
 
+## v0.9.0-alpha1
+
+- Season 3 for the 12.2 PTR. This is an early alpha: spell IDs, sounds and countdowns will change as more logs come in.
+- New raid: The Worldcore, all 8 bosses.
+- New Mythic+ dungeons: Thraegar's Stand, Sanguine Depths, Uldaman, Iron Docks, The Stonecore and The Underrot. Magister's Terrace and Maisara Caverns return from Season 1.
+- Season 3 can be picked in the season dropdowns.
+- Magister's Terrace and Maisara Caverns now let you show non-default abilities per boss, like the newer dungeons. Magister's Terrace also gets Arcanotron Custos, a trash section and a few new abilities.
+
 ## v0.8.2
 
 ### Kith'ix
