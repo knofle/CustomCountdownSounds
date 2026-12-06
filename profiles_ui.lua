@@ -405,7 +405,7 @@ local function build()
     local seasonDD = CCS_CreateDropdown(panel, 90, 20, 11)
     seasonDD._noGreen = true; seasonDD._noScroll = true
     seasonDD:SetPoint("TOPLEFT", expHeading, "BOTTOMLEFT", 0, -8)
-    seasonDD:SetItems({ { label = "Season 1", value = "S1" }, { label = "Season 2", value = "S2" } })
+    seasonDD:SetItems({ { label = "Season 1", value = "S1" }, { label = "Season 2", value = "S2" }, { label = "Season 3", value = "S3" } })
 
     local raidList = makeCheckList(panel, 190, 96, "Raids")
     raidList:SetPoint("TOPLEFT", seasonDD, "BOTTOMLEFT", 0, -22)

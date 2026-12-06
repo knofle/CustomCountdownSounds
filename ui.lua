@@ -2236,6 +2236,7 @@ local function BuildCCSOptions(panel, isStandalone)
     seasonDD:SetItems({
         { label = "S1", value = "S1" },
         { label = "S2", value = "S2" },
+        { label = "S3", value = "S3" },
     })
     seasonDD:SetValue(CCS.GetSeason())
     seasonDD:SetOnSelect(function(v)

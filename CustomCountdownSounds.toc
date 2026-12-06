@@ -1,4 +1,4 @@
-## Interface:  120100, 120105
+## Interface:  120100, 120105, 120200
 ## Title: Custom Countdown Sounds
 ## Notes: Private aura sounds for Midnight bosses.
 ## Author: Knofle
@@ -46,3 +46,6 @@ data\S2\m_murder_row.lua
 data\S2\m_ruby_life_pools.lua
 data\S2\m_temple_of_sethraliss.lua
 data\S2\m_voidscar_arena.lua
+
+# Season 3
+data\S3\r_the_worldcore.lua

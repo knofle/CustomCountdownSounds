@@ -88,10 +88,11 @@ local dbDefaults = {
     },
 }
 
--- Raid data loads by season into CCS_Spells_Raid_S1/S2. CCS_Spells_Raid is a
+-- Raid data loads by season into CCS_Spells_Raid_S1/S2/S3. CCS_Spells_Raid is a
 -- view onto the current season, swapped by SetSeason.
 CCS_Spells_Raid_S1 = CCS_Spells_Raid_S1 or {}
 CCS_Spells_Raid_S2 = CCS_Spells_Raid_S2 or {}
+CCS_Spells_Raid_S3 = CCS_Spells_Raid_S3 or {}
 CCS_Spells_Raid    = CCS_Spells_Raid_S1
 
 local _, _, _, tocVersion = GetBuildInfo()
@@ -118,13 +119,17 @@ local mplusDungeons_121 = {
     { key = "kings_rest",              label = "Kings' Rest",             color = "|cffd4af37", icon = 2011123, zoneID = 1762, data = function() return CCS_Spells_Mplus_KingsRest             end },
 }
 
--- All seasons stay loaded; dropdown only picks which the UI shows.
-CCS.SeasonRaids    = { S1 = CCS_Spells_Raid_S1, S2 = CCS_Spells_Raid_S2 }
-CCS.SeasonDungeons = { S1 = mplusDungeons_120,  S2 = mplusDungeons_121 }
-CCS.SEASON_ORDER   = { "S1", "S2" }
+-- Season 3 (12.2) dungeons, not added yet.
+local mplusDungeons_122 = {
+}
 
--- Season defaults by patch (S2 on 12.1+, else S1), session-only.
-local _season = (tocVersion >= 120100) and "S2" or "S1"
+-- All seasons stay loaded; dropdown only picks which the UI shows.
+CCS.SeasonRaids    = { S1 = CCS_Spells_Raid_S1, S2 = CCS_Spells_Raid_S2, S3 = CCS_Spells_Raid_S3 }
+CCS.SeasonDungeons = { S1 = mplusDungeons_120,  S2 = mplusDungeons_121,  S3 = mplusDungeons_122 }
+CCS.SEASON_ORDER   = { "S1", "S2", "S3" }
+
+-- Season defaults by patch (S3 on 12.2+, S2 on 12.1+, else S1), session-only.
+local _season = (tocVersion >= 120200) and "S3" or (tocVersion >= 120100) and "S2" or "S1"
 
 function CCS.GetSeason() return _season end
 
