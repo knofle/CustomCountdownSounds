@@ -1,5 +1,12 @@
 # Custom Countdown Sounds
 
+## v0.9.0-alpha2
+
+- New raid: The Gearhold, with Noctinaxx. Falling Fragments and Resonating Screech are on by default. Data is from a single PTR kill.
+- Boss headers now show the boss portrait from the dungeon journal next to the name.
+- The Worldcore has a new color, so its bosses no longer blend in with ability names.
+- The addon version is shown next to the title in the options window.
+
 ## v0.9.0-alpha1
 
 - Season 3 for the 12.2 PTR. This is an early alpha: spell IDs, sounds and countdowns will change as more logs come in.
