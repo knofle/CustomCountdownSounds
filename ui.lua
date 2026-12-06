@@ -500,7 +500,21 @@ CCS.ROW_HEIGHT = ROW_HEIGHT  -- custom_auras.lua sizes its button to match
 local DROPDOWN_HEIGHT       = 23  -- dropdown height, independent of ROW_HEIGHT
 local WARN_DROPDOWN_FONT_SIZE = 11  -- warning dropdown font size
 local COUNTDOWN_DROPDOWN_FONT_SIZE   = 13  -- countdown dropdown font size
-local SECTION_HEADER_H   = 24
+local SECTION_HEADER_H   = 32
+local BOSS_ICON          = 30  -- boss portrait size in the section header
+
+-- Boss portrait from the dungeon journal (first creature of the encounter),
+-- cached per encounter once found (a miss is retried, the journal data may
+-- not be loaded yet).
+local _bossPortraits = {}
+local function bossPortrait(encounterID)
+    if not encounterID or not EJ_GetCreatureInfo then return nil end
+    if not _bossPortraits[encounterID] then
+        local ok, _, _, _, _, iconImage = pcall(EJ_GetCreatureInfo, 1, encounterID)
+        if ok and iconImage and iconImage ~= 0 then _bossPortraits[encounterID] = iconImage end
+    end
+    return _bossPortraits[encounterID]
+end
 local HEADER_BAR_H = 62  -- height of the column header bar (Warning Sound / Countdown Timer)
 local BULK_BOX_H   = 38  -- height of the All Warnings / All Countdowns boxes
 local TOP_BLOCK_H  = 66  -- top black block: addon name, output row, volume row, buttons
@@ -581,7 +595,8 @@ local RAID_COLORS = {
     -- 12.1.5
     ["The Unbinding of Kith'ix"] = "|cffc17de8",
     -- 12.2.0
-    ["The Worldcore"]       = "|cffe0a93c",
+    ["The Worldcore"]       = "|cffe0606e",
+    ["The Gearhold"]        = "|cff6fbfb3",
 }
 
 local RAID_ICONS = {
@@ -597,6 +612,7 @@ local RAID_ICONS = {
     ["The Unbinding of Kith'ix"] = 8214194,
     -- 12.2.0
     ["The Worldcore"]       = 8572861,   -- placeholder (journal button art)
+    ["The Gearhold"]        = 8428228,   -- placeholder (journal button art)
 }
 
 ------------------------------------------------------------
@@ -1389,6 +1405,12 @@ local function acquireHeader(scrollChild, idx)
         local lbl = makeFontString(frame, "ARTWORK", "GameFontHighlightLarge")
         lbl:SetPoint("LEFT", frame, "LEFT", INDENT - HDR_LEFT, 0)
         frame._lbl = lbl
+        -- Boss portrait just before the name (shown only when one is known).
+        local portrait = frame:CreateTexture(nil, "ARTWORK")
+        portrait:SetSize(BOSS_ICON, BOSS_ICON)
+        portrait:SetPoint("LEFT", frame, "LEFT", INDENT - HDR_LEFT, 0)
+        portrait:Hide()
+        frame._portrait = portrait
         -- Expand arrow, sits just after the boss name. White with alpha, so it
         -- can be tinted to whatever colour the boss uses.
         local arrow = frame:CreateTexture(nil, "ARTWORK")
@@ -1705,6 +1727,19 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
             sectionText = entry._color .. sectionText .. "|r"
         end
         hdr._lbl:SetText(sectionText)
+
+        -- Portrait before the name: entry.bossIcon, else the journal's.
+        local portrait = entry.bossIcon or bossPortrait(entry.journalEncounterID)
+        hdr._lbl:ClearAllPoints()
+        if portrait then
+            hdr._portrait:SetTexture(portrait)
+            hdr._portrait:SetTexCoord(0.25, 0.75, 0, 1)  -- square crop of the 2:1 journal art
+            hdr._portrait:Show()
+            hdr._lbl:SetPoint("LEFT", hdr._portrait, "RIGHT", 4, 0)
+        else
+            hdr._portrait:Hide()
+            hdr._lbl:SetPoint("LEFT", hdr, "LEFT", INDENT - HDR_LEFT, 0)
+        end
 
         -- Expand arrow: right when collapsed, down when open. Tinted to match
         -- the boss colour, a shade darker so it reads as secondary.

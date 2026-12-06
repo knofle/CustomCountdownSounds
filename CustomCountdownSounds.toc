@@ -50,6 +50,7 @@ data\S2\m_voidscar_arena.lua
 
 # Season 3
 data\S3\r_the_worldcore.lua
+data\S3\r_the_gearhold.lua
 data\S3\m_thraegars_stand.lua
 data\S3\m_sanguine_depths.lua
 data\S3\m_uldaman.lua
