@@ -46,7 +46,11 @@ local entries = {
             { key = "wc_void_tempered",             label = "Void-Tempered",                privateID = 1310859,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10
             { key = "wc_abyssal_domain",            label = "Abyssal Domain",               privateID = 1315919,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10, journal 1306631 (tank aim)
             { key = "wc_oblivions_end",             label = "Oblivion's End",               privateID = 1315707,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10
+<<<<<<< HEAD
             { key = "wc_phantasmal_oblivion_target", label = "Phantasmal Oblivion (target)", privateID = 1308109,                soundH = "file:targeted",                 soundM = "file:targeted", }, -- not in our logs yet
+=======
+            { key = "wc_phantasmal_oblivion_target", label = "Phantasmal Oblivion (target)", privateID = 1308109,                soundH = "file:targeted",                 soundM = "file:targeted", }, -- NS: Targeted (not in our logs yet)
+>>>>>>> 82876e64aaa20112b0b0ea0af87cd87a6290e880
             { key = "wc_phantasmal_oblivion",       label = "Phantasmal Oblivion",          privateID = 1308484,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10
             { key = "wc_void_bound",                label = "Void Bound",                   privateID = 1304906,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 7/10
             { key = "wc_phantasmal_wrath",          label = "Phantasmal Wrath",             privateID = 1310880,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 5/10
@@ -111,9 +115,15 @@ local entries = {
             { key = "wc_wrack",                     label = "Wrack",                        privateID = 1322960,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10
             { key = "wc_galactic_blast",            label = "Galactic Blast",               privateID = 1315808,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10, tank
             { key = "wc_out_of_space",              label = "Out of Space",                 privateID = 1322894,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10
+<<<<<<< HEAD
             { key = "wc_hunger_star",               label = "Hunger: Star",                 privateID = 1327119,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- wants a "large" sound
             { key = "wc_hunger_entropy",            label = "Hunger: Entropy",              privateID = 1327159,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- wants a "solo" sound
             { key = "wc_hunger_mote",               label = "Hunger: Mote",                 privateID = 1327136,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- wants a "small" sound
+=======
+            { key = "wc_hunger_star",               label = "Hunger: Star",                 privateID = 1327119,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- NS: "Large" (no matching sound yet)
+            { key = "wc_hunger_entropy",            label = "Hunger: Entropy",              privateID = 1327159,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- NS: "Solo" (no matching sound yet)
+            { key = "wc_hunger_mote",               label = "Hunger: Mote",                 privateID = 1327136,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- NS: "Small" (no matching sound yet)
+>>>>>>> 82876e64aaa20112b0b0ea0af87cd87a6290e880
         },
     },
     {
@@ -137,7 +147,11 @@ local entries = {
             { key = "wc_lights_hammer",             label = "Light's Hammer",               privateID = {1317594, 1320595},     soundH = "file:drop",                     soundM = "file:drop", }, -- logs 10/10, Turalyon Simulacrum, journal 1317592
             { key = "wc_lights_scars",              label = "Light's Scars",                privateID = 1319533,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10, tank
             { key = "wc_ardent_leap",               label = "Ardent Leap",                  privateID = 1317557,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10, Fervid Warrior, journal 1317555
+<<<<<<< HEAD
             { key = "wc_ravenous_shade_fixate",     label = "Fixate (Ravenous Shade)",      privateID = {1326654, 1326658},     soundH = "file:fixate",                   soundM = "file:fixate", }, -- not in our logs yet
+=======
+            { key = "wc_ravenous_shade_fixate",     label = "Fixate (Ravenous Shade)",      privateID = {1326654, 1326658},     soundH = "file:fixate",                   soundM = "file:fixate", }, -- NS: Fixate
+>>>>>>> 82876e64aaa20112b0b0ea0af87cd87a6290e880
             { key = "wc_consume",                   label = "Consume",                      privateID = 1326672,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 6/10, Ravenous Shade
         },
     },
@@ -160,8 +174,13 @@ local entries = {
             { key = "wc_containment",               label = "Containment",                  privateID = 1326854,                soundH = "file:fixate",                   soundM = "file:fixate", }, -- logs 10/10, journal 1326841
             { key = "wc_titanic_barrage",           label = "Titanic Barrage",              privateID = 1322677,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10
             { key = "wc_lockdown_network",          label = "Lockdown Network",             privateID = 1319895,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10
+<<<<<<< HEAD
             { key = "wc_lockdown",                  label = "Lockdown",                     privateID = 1321541,                soundH = "file:spread",                   soundM = "file:spread", }, -- logs 10/10
             { key = "wc_unauthorized_access",       label = "Unauthorized Access",          privateID = 1326106,                soundH = nil,                               soundM = nil,                               soundRemove = "file:move", }, -- logs 10/10, plays on removal (wants a "go light" sound)
+=======
+            { key = "wc_lockdown",                  label = "Lockdown",                     privateID = 1321541,                soundH = "file:spread",                   soundM = "file:spread", }, -- logs 10/10, NS: Spread
+            { key = "wc_unauthorized_access",       label = "Unauthorized Access",          privateID = 1326106,                soundH = nil,                               soundM = nil,                               soundRemove = "file:move", }, -- logs 10/10, NS: "Go Light" on removal
+>>>>>>> 82876e64aaa20112b0b0ea0af87cd87a6290e880
             { key = "wc_extermination_beam",        label = "Extermination Beam",           privateID = 1326894,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10, journal 1326892
             { key = "wc_dark_lightning",            label = "Dark Lightning",               privateID = 1325254,                soundH = {"file:spread","file:5s"},       soundM = {"file:spread","file:5s"}, }, -- logs 10/10, 5s in logs
             { key = "wc_forging_strike",            label = "Forging Strike",               privateID = 1321860,                soundH = "file:targeted",                 soundM = "file:targeted", }, -- logs 10/10, tank, journal 1317329
