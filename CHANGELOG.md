@@ -1,5 +1,12 @@
 # Custom Countdown Sounds
 
+## v0.8.3
+
+- WoW: Forever support. The addon now loads on the Forever client with its own raid list: Hyjal Summit, Barrow Deeps and Onyxia's Lair. Mythic+ and the season picker are hidden there.
+- Hyjal Summit: all 13 bosses have abilities from early Forever logs. Council of Thorns, Nythus and The Wild King are based on only one or two kills.
+- Barrow Deeps: the 5 open bosses have abilities from early Forever logs. Ravus and Darlissa, Del'lynar Songwood and Sonya Darkhollow follow when they open.
+- The addon version is shown next to the title in the options window.
+
 ## v0.8.2
 
 ### Kith'ix
