@@ -93,6 +93,7 @@ local function applyFont()
     if CCS._sizeSeasonBox then CCS._sizeSeasonBox() end
     if CCS._sizeWarnBox   then CCS._sizeWarnBox()   end
     if CCS._sizeCdBox     then CCS._sizeCdBox()     end
+    if CCS._sizeRaidTabStrip then CCS._sizeRaidTabStrip() end
 
     return allOk
 end
@@ -580,6 +581,10 @@ local RAID_COLORS = {
     ["The Tidebound Grotto"] = "|cff4dabd7",
     -- 12.1.5
     ["The Unbinding of Kith'ix"] = "|cffc17de8",
+    -- WoW: Forever
+    ["Barrow Deeps"]        = "|cff8fb8e0",
+    ["Hyjal Summit"]        = "|cff5fd08a",
+    ["Onyxia's Lair"]       = "|cffd8603a",
 }
 
 local RAID_ICONS = {
@@ -1972,6 +1977,12 @@ local function BuildCCSOptions(panel, isStandalone)
     title:SetPoint("TOPLEFT", 16, -8)
     title:SetText(CATEGORY_NAME)
 
+    local version = C_AddOns.GetAddOnMetadata(addonName, "Version") or ""
+    if version:find("^@") then version = "dev" end
+    local versionText = makeFontString(topBlock, "ARTWORK", "GameFontDisableSmall")
+    versionText:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 6, 1)
+    versionText:SetText(version)
+
     local loadDefaultsBtn = CreateFrame("Button", nil, topBlock, "UIPanelButtonTemplate")
     loadDefaultsBtn:SetSize(70, 20)
     loadDefaultsBtn:SetPoint("RIGHT", topBlock, "TOPRIGHT", -42, -14)
@@ -2233,10 +2244,11 @@ local function BuildCCSOptions(panel, isStandalone)
     seasonDD._noGreen  = true
     seasonDD._noScroll = true
     seasonDD:SetPoint("LEFT", seasonLbl, "RIGHT", 6, 0)
-    seasonDD:SetItems({
-        { label = "S1", value = "S1" },
-        { label = "S2", value = "S2" },
-    })
+    local seasonItems = {}
+    for _, s in ipairs(CCS.SEASON_ORDER) do
+        seasonItems[#seasonItems + 1] = { label = (s == "F") and "Forever" or s, value = s }
+    end
+    seasonDD:SetItems(seasonItems)
     seasonDD:SetValue(CCS.GetSeason())
     seasonDD:SetOnSelect(function(v)
         withCombatGuard(function()
@@ -2258,6 +2270,8 @@ local function BuildCCSOptions(panel, isStandalone)
     end)
     CCS._sizeSeasonBox = sizeSeasonBox
     CCS._syncSeasonDD  = function() if seasonDD then seasonDD:SetValue(CCS.GetSeason()) end end
+    -- WoW: Forever has a single season, so there is nothing to pick.
+    if CCS.IsForever then seasonBox:Hide() end
 
     -- Output channel dropdown (below the title) + scale slider (next to title).
     local settingsBox = CreateFrame("Frame", nil, topBlock)
@@ -2682,15 +2696,44 @@ local function BuildCCSOptions(panel, isStandalone)
     raidAllTab:SetPoint("TOPRIGHT", raidTabStrip, "TOPRIGHT", -4, -TAB_PAD)
     raidAllTab:SetText("All")
     stripButtonBorder(raidAllTab)
-    local raidAllFs = raidAllTab:GetFontString()
-    if raidAllFs then
-        -- line up with the raid tabs' icon space
-        raidAllFs:SetPoint("LEFT",  raidAllTab, "LEFT",  5 + TAB_ICON + 4, 0)
-        raidAllFs:SetPoint("RIGHT", raidAllTab, "RIGHT", -6, 0)
-        raidAllFs:SetJustifyH("LEFT"); raidAllFs:SetWordWrap(false); raidAllFs:SetNonSpaceWrap(false)
-    end
     raidAllTab:SetScript("OnClick", function() CCS.SetRaid("__all__") end)
     raidTabButtons["__all__"] = raidAllTab
+
+    -- Text starts after the icon column, or near the edge when no raid in the
+    -- list has an icon (WoW: Forever), so iconless tabs stay left aligned.
+    local function raidTextLeft()
+        for _, name in ipairs(CCS.GetRaidList()) do
+            if RAID_ICONS[name] then return 5 + TAB_ICON + 4 end
+        end
+        return 8
+    end
+    local function anchorTabText(tab, left)
+        local fs = tab:GetFontString()
+        if not fs then return end
+        fs:ClearAllPoints()
+        fs:SetPoint("LEFT",  tab, "LEFT",  left, 0)
+        fs:SetPoint("RIGHT", tab, "RIGHT", -6, 0)
+        fs:SetJustifyH("LEFT"); fs:SetWordWrap(false); fs:SetNonSpaceWrap(false)
+    end
+    -- Width from the full text, measured on a free-standing fontstring: the
+    -- tab's own label is clipped to the tab, so it under-reports long names.
+    local measureFs = raidTabStrip:CreateFontString(nil, "BACKGROUND")
+    measureFs:Hide()
+    local function sizeRaidTabStrip()
+        local maxW = 0
+        for _, tab in pairs(raidTabButtons) do
+            local fs = tab:GetFontString()
+            local face, size, flags
+            if fs then face, size, flags = fs:GetFont() end
+            if face and size then
+                measureFs:SetFont(face, size, flags or "")
+                measureFs:SetText(fs:GetText() or "")
+                maxW = math.max(maxW, measureFs:GetStringWidth())
+            end
+        end
+        raidTabStrip:SetWidth(math.ceil(maxW) + raidTextLeft() + 6 + 4 + 4 + 4)
+    end
+    CCS._sizeRaidTabStrip = sizeRaidTabStrip
 
     -- Per-raid tabs are pooled and rebuilt from the CURRENT raid list, so a
     -- season switch repopulates them instead of showing the old season's raids.
@@ -2729,29 +2772,23 @@ local function BuildCCSOptions(panel, isStandalone)
             elseif tab._icon then
                 tab._icon:Hide()
             end
-            local fs = tab:GetFontString()
-            if fs then
-                fs:SetPoint("LEFT",  tab, "LEFT",  5 + TAB_ICON + 4, 0)
-                fs:SetPoint("RIGHT", tab, "RIGHT", -6, 0)
-                fs:SetJustifyH("LEFT"); fs:SetWordWrap(false); fs:SetNonSpaceWrap(false)
-            end
             local rn = raidName
             tab:SetScript("OnClick", function() CCS.SetRaid(rn) end)
             tab:Show()
             raidTabButtons[raidName] = tab
         end
+        local left = raidTextLeft()
+        for _, tab in pairs(raidTabButtons) do anchorTabText(tab, left) end
         raidTabStrip:SetHeight(TAB_PAD + ((#list + 1) * (TAB_H + TAB_GAP)) - TAB_GAP + TAB_PAD)
+        sizeRaidTabStrip()
     end
     rebuildRaidTabs()
 
-    raidTabStrip:SetScript("OnShow", function(self)
-        local maxW = 0
-        for _, tab in pairs(raidTabButtons) do
-            local fs = tab:GetFontString()
-            if fs then maxW = math.max(maxW, fs:GetStringWidth()) end
-        end
-        self:SetWidth(maxW + 5 + TAB_ICON + 4 + 6 + 4 + 4)
-        self:SetScript("OnShow", nil)
+    -- Re-measure on every show, and again a frame later once a freshly set
+    -- font has its glyph metrics.
+    raidTabStrip:SetScript("OnShow", function()
+        sizeRaidTabStrip()
+        C_Timer.After(0, sizeRaidTabStrip)
     end)
 
     local function refreshRaidTabs()
