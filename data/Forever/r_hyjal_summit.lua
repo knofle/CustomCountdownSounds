@@ -124,7 +124,7 @@ local entries = {
         bossKey = "hs_gharalis",
         section = "|cff55c480Gharalis the Abyssal|r",
         abilities = {
-            { key = "hs_reeking_miasma",            label = "Reeking Miasma",               privateID = 1298627,                soundH = "file:clear",                    soundM = "file:clear", }, -- logs 8/8, ~3 players, hurts nearby, can be washed off
+            { key = "hs_reeking_miasma",            label = "Reeking Miasma",               privateID = 1298627,                soundH = "file:debuff",                   soundM = "file:debuff", }, -- logs 8/8, ~3 players, hurts nearby, can be washed off
             { key = "hs_boiling_scream",            label = "Boiling Scream",               privateID = 1263086,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, raid-wide
             { key = "hs_piercing_wail",             label = "Piercing Wail",                privateID = 1287735,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 7/8, raid stun 8s
             { key = "hs_vicious_bite",              label = "Vicious Bite",                 privateID = 1263129,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, tank bleed 20s
