@@ -68,8 +68,8 @@ local entries = {
         bossKey = "hs_anara",
         section = "|cff5ecf89Anara Chillwind|r",
         abilities = {
-            { key = "hs_lunar_mark",                label = "Lunar Mark",                   privateID = 1271351,                soundH = "file:drop",                     soundM = "file:drop", }, -- logs 8/8, ~6 players, magic, star forms on removal
-            { key = "hs_umbral_mark",               label = "Umbral Mark",                  privateID = 1271352,                soundH = "file:drop",                     soundM = "file:drop", }, -- logs 8/8, ~3 players, magic, deadly black hole forms on removal
+            { key = "hs_lunar_mark",                label = "Lunar Mark",                   privateID = 1271351,                soundH = "file:drop",                     soundM = "file:drop",                       soundRemove = "file:clear", }, -- logs 8/8, ~6 players, magic, star forms on removal
+            { key = "hs_umbral_mark",               label = "Umbral Mark",                  privateID = 1271352,                soundH = "file:drop",                     soundM = "file:drop",                       soundRemove = "file:clear", }, -- logs 8/8, ~3 players, magic, deadly black hole forms on removal
             { key = "hs_lunar_fire",                label = "Lunar Fire",                   privateID = 1270650,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, 1 player, magic, hits 20yd on expiry
             { key = "hs_umbral_fire",               label = "Umbral Fire",                  privateID = 1270651,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 7/8, 1 player, magic, hits 20yd on expiry
             { key = "hs_singularity",               label = "Singularity",                  privateID = 1293991,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 7/8, raid-wide pull, 15s
@@ -113,7 +113,7 @@ local entries = {
         bossKey = "hs_ancient_decay",
         section = "|cff58c884Ancient of Decay|r",
         abilities = {
-            { key = "hs_mycosis",                   label = "Mycosis",                      privateID = 1258971,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, raid disease
+            { key = "hs_mycosis",                   label = "Mycosis",                      privateID = 1258971,                soundH = "file:out",                      soundM = "file:out",                        soundRemove = "file:clear", }, -- logs 8/8, raid disease
             { key = "hs_spore_scarred",             label = "Spore-Scarred",                privateID = 1258753,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, +20% nature damage taken
             { key = "hs_rotting_breath",            label = "Rotting Breath",               privateID = 1258572,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, -25% healing taken, 30s
         },
