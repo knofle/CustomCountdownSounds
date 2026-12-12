@@ -5,7 +5,8 @@
 -- privateID values are the debuff IDs seen on players in Heroic PTR logs
 -- (Warcraft Logs, Dec 2026, 10 fights per boss). "logs N/10" = seen in N of 10 fights.
 -- Where the journal uses a different ID, it is noted as "journal X".
--- Not verified as private auras yet. No Mythic logs yet.
+-- Not verified as private auras yet. Mythic-only debuffs are marked "Mythic N/10"
+-- (Mythic PTR logs, Dec 12, mostly wipes).
 -- Not in any boss: Innermost Fears Revealed (1325869) shows on every boss, left out.
 
 -- 12.2+ only.
@@ -70,6 +71,8 @@ local entries = {
             { key = "wc_containment_field",         label = "Containment Field",            privateID = {1319227, 1327665},     soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10
             { key = "wc_hammer_of_conviction",      label = "Hammer of Conviction",         privateID = 1326097,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10, tank, journal 1319247
             { key = "wc_matrix_obliteration",       label = "Matrix Obliteration",          privateID = 1319071,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 4/10
+            { key = "wc_valdenar_perfected",        label = "Val'denar Perfected",          privateID = 1325077,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- Mythic 10/10 (Heroic 3/10), raid-wide
+            { key = "wc_cynosure_staff",            label = "Cynosure Staff",               privateID = 1325999,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- Mythic 3/10, 1 player, 10s
         },
     },
     {
@@ -139,6 +142,9 @@ local entries = {
             { key = "wc_ardent_leap",               label = "Ardent Leap",                  privateID = 1317557,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10, Fervid Warrior, journal 1317555
             { key = "wc_ravenous_shade_fixate",     label = "Fixate (Ravenous Shade)",      privateID = {1326654, 1326658},     soundH = "file:fixate",                   soundM = "file:fixate", }, -- not in our logs yet
             { key = "wc_consume",                   label = "Consume",                      privateID = 1326672,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 6/10, Ravenous Shade
+            { key = "wc_waves_of_agony",            label = "Waves of Agony",               privateID = 1321065,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 5/10, ~1 player, stacking area damage 10s
+            { key = "wc_blinding_light",            label = "Blinding Light",               privateID = 1317550,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- Mythic 3/10, raid-wide disorient 10s
+            { key = "wc_lightforce_barrage",        label = "Lightforce Barrage",           privateID = 1332573,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- Mythic 3/10, ~2 players, stacking dot 8s
         },
     },
     {
@@ -156,7 +162,7 @@ local entries = {
             { key = "wc_directive_whirlwind",       label = "Directive: Whirlwind",         privateID = 1322255,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10
             { key = "wc_directive_bulwark",         label = "Directive: Bulwark",           privateID = 1322168,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10
             { key = "wc_directive_eradicate",       label = "Directive: Eradicate",         privateID = 1333901,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 4/10
-            { key = "wc_purging_protocol",          label = "Purging Protocol",             privateID = 1333946,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10
+            { key = "wc_purging_protocol",          label = "Purging Protocol",             privateID = {1333946, 1333950},     soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10, 1333950 on Mythic
             { key = "wc_containment",               label = "Containment",                  privateID = 1326854,                soundH = "file:fixate",                   soundM = "file:fixate", }, -- logs 10/10, journal 1326841
             { key = "wc_titanic_barrage",           label = "Titanic Barrage",              privateID = 1322677,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10
             { key = "wc_lockdown_network",          label = "Lockdown Network",             privateID = 1319895,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10
@@ -172,6 +178,10 @@ local entries = {
             { key = "wc_umbral_constellation",      label = "Umbral Constellation",         privateID = 1330971,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 4/10
             { key = "wc_null_fracture",             label = "Null Fracture",                privateID = 1323491,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 4/10, tank
             { key = "wc_eclipsed_verdict",          label = "Eclipsed Verdict",             privateID = 1323435,                soundH = "file:targeted",                 soundM = "file:targeted", }, -- logs 4/10
+            { key = "wc_waning_twilight",           label = "Waning Twilight",              privateID = 1335361,                soundH = "file:move",                     soundM = "file:move", }, -- Mythic 10/10, in The Dark Eclipse without Unauthorized Access, -2% max health per 5s
+            { key = "wc_eclipsed_mote",             label = "Eclipsed Mote",                privateID = 1335390,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- Mythic 10/10, healing absorb
+            { key = "wc_dark_tethers",              label = "Dark Tethers",                 privateID = 1335607,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- Mythic 10/10, ~9 players per cast, no tooltip yet
+            { key = "wc_umbral_grasp",              label = "Umbral Grasp",                 privateID = 1335603,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- Mythic 10/10, ~9 players, 6s, no tooltip yet
         },
     },
     {
