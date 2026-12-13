@@ -182,6 +182,7 @@ local entries = {
             { key = "wc_eclipsed_mote",             label = "Eclipsed Mote",                privateID = 1335390,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- Mythic 10/10, healing absorb
             { key = "wc_dark_tethers",              label = "Dark Tethers",                 privateID = 1335607,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- Mythic 10/10, ~9 players per cast, no tooltip yet
             { key = "wc_umbral_grasp",              label = "Umbral Grasp",                 privateID = 1335603,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- Mythic 10/10, ~9 players, 6s, no tooltip yet
+            { key = "wc_mainframe_component",       label = "Mainframe Component",          privateID = 1324619,                soundH = "file:collect",                  soundM = "file:collect",                    soundRemove = "file:clear", }, -- not in our logs yet, collect on apply, clear on removal
         },
     },
     {
