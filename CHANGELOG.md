@@ -2,7 +2,7 @@
 
 ## v0.9.0-alpha4
 
-- No changes. Same as alpha3, rebuilt so the alpha is the newest file again.
+- Minor bugfix.
 
 ## v0.9.0-alpha3
 
