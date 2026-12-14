@@ -1,5 +1,10 @@
 # Custom Countdown Sounds
 
+## v0.8.4
+
+- Hyjal Summit: Lunar Mark and Umbral Mark now also play "clear" when they drop off.
+- Hyjal Summit: Mycosis is on by default. It plays "out" when it lands and "clear" when it drops off.
+
 ## v0.8.3
 
 - WoW: Forever support. The addon now loads on the Forever client with its own raid list: Hyjal Summit, Barrow Deeps and Onyxia's Lair. Mythic+ and the season picker are hidden there.
