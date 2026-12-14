@@ -1,5 +1,14 @@
 # Custom Countdown Sounds
 
+## v0.9.0-alpha3
+
+- WoW: Forever support. The alpha now also loads on the Forever client, with Hyjal Summit, Barrow Deeps and Onyxia's Lair (same as release 0.8.4).
+- The Worldcore: updated default sounds and added missing debuffs from more PTR logs.
+- The Worldcore: new Mythic debuffs on Forgewatcher Eccutus, The Oracle and Echo of Archaedas. Most are off by default; Waning Twilight plays "move".
+- Echo of Archaedas: Mainframe Component is on by default. It plays "collect" when it lands and "clear" when it drops off.
+- Echo of Archaedas: Purging Protocol also listens for its Mythic spell ID.
+- The Gearhold: Azerite Surge is available, off by default. Noctinaxx data now comes from 10 Heroic kills.
+
 ## v0.9.0-alpha2
 
 - New raid: The Gearhold, with Noctinaxx. Falling Fragments and Resonating Screech are on by default. Data is from a single PTR kill.
