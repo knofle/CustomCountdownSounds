@@ -1,5 +1,9 @@
 # Custom Countdown Sounds
 
+## v0.9.0-alpha4
+
+- No changes. Same as alpha3, rebuilt so the alpha is the newest file again.
+
 ## v0.9.0-alpha3
 
 - WoW: Forever support. The alpha now also loads on the Forever client, with Hyjal Summit, Barrow Deeps and Onyxia's Lair (same as release 0.8.4).
