@@ -1,5 +1,9 @@
 # Custom Countdown Sounds
 
+## v0.9.0-alpha5
+
+- Barrow Deeps (Forever): the last bosses have abilities from Forever logs: Ravus and Darlissa, Del'lynar Songwood, Umbrinoth (new) and Sonya Darkhallow (same as release 0.8.5).
+
 ## v0.9.0-alpha4
 
 - Minor bugfix.
