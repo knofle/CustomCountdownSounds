@@ -1,5 +1,10 @@
 # Custom Countdown Sounds
 
+## v0.8.5
+
+- Barrow Deeps: the last bosses have abilities from Forever logs: Ravus and Darlissa, Del'lynar Songwood, Umbrinoth (new) and Sonya Darkhallow.
+- Primal Attraction, Out With a Bang, Runic Tempest, Mark of Doom and Mark of Chaos are on by default. The rest are available, default off.
+
 ## v0.8.4
 
 - Hyjal Summit: Lunar Mark and Umbral Mark now also play "clear" when they drop off.
