@@ -48,7 +48,7 @@ CCS_Spells_Mplus_TheUnderrot = {
         journalInstanceID = 1022,
         journalEncounterID = 2158,
         abilities = {
-            { key = "ur_putrid_blood",              label = "Putrid Blood",                     privateID = 269301,                 soundM = nil,                           advanced = true }, -- journal, stacking disease dot
+            { key = "ur_putrid_blood",              label = "Putrid Blood",                     privateID = 269301,                 soundM = nil,                           advanced = true }, -- journal, stacking dot, not disease dispellable since Dec 22
             { key = "ur_cleansing_light",           label = "Cleansing Light",                  privateID = 1331874,                soundM = "file:stack", }, -- journal, removes Putrid Blood nearby after 6s
             { key = "ur_lingering_corruption",      label = "Lingering Corruption",             privateID = 269838,                 soundM = nil,                           advanced = true }, -- journal, dot
         },

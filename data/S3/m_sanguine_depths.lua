@@ -28,7 +28,7 @@ CCS_Spells_Mplus_SanguineDepths = {
         abilities = {
             { key = "sd_castigate",                 label = "Castigate",                        privateID = 322554,                 soundM = "file:spread", }, -- logs 6/7, 6s in logs, 6yd splash
             { key = "sd_residue",                   label = "Residue",                          privateID = 1320913,                soundM = nil,                           advanced = true }, -- logs 6/7
-            { key = "sd_sintouched_anima",          label = "Sintouched Anima",                 privateID = 328494,                 soundM = nil,                           advanced = true }, -- logs 3/7, curse stun
+            { key = "sd_sintouched_anima",          label = "Sintouched Anima",                 privateID = 328494,                 soundM = nil,                           advanced = true }, -- logs 3/7, curse, 6s silence + pacify since Dec 22 (was a stun)
         },
     },
 
