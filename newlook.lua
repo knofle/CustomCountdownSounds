@@ -11,6 +11,7 @@ if not CCS.NEW_LOOK then return end
 -- Parts of the new look that can be switched back on.
 CCS.SOUND_CHIPS = false   -- true: speaker button and grouped sound picker; false: tickbox and dropdown
 CCS.NEW_DROPDOWN = true   -- true: flat dropdown list; false: the older bordered one
+CCS.SMOOTH_SCROLL = true  -- true: the wheel glides the ability list; false: it jumps two rows
 CCS.CRISP_TICKS = true    -- true: pixel-exact tickboxes; false: the older bordered ones
 CCS.SHOW_COUNTS = false   -- true: "3 of 4 on" and meters on boss headers and side tabs
 
