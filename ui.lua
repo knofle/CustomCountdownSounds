@@ -828,7 +828,7 @@ local function acquireRow(scrollChild, idx)
 
     -- Raid right-cell controls
     local hLbl = makeFontString(ctlR, "ARTWORK", "GameFontNormalSmall")
-    hLbl:SetText(CCS.IsForever and "|cffaaaaaa CD:|r" or "|cffaaaaaa HC:|r")
+    hLbl:SetText(CCS.IsForever and "" or "|cffaaaaaa HC:|r")
     local hCB = CreateFrame("CheckButton", nil, ctlR, "UICheckButtonTemplate")
     hCB:SetSize(CHECKBOX_SIZE, CHECKBOX_SIZE); stripCheckBorder(hCB)
     local hDD = CCS_CreateDropdown(ctlR, COUNTDOWN_DROPDOWN_W, DROPDOWN_HEIGHT, COUNTDOWN_DROPDOWN_FONT_SIZE)
