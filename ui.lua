@@ -522,7 +522,8 @@ end
 
 
 
-local ROW_HEIGHT = NEW and 26 or 24
+local BASE_ROW_H = NEW and 26 or 24
+local ROW_HEIGHT = BASE_ROW_H   -- rounded to whole screen pixels by rebindAll
 local CONTROL_H  = 20   -- every button and dropdown; leaves a 4px gap between rows
 -- Alternating row background. An ability and all its sub-rows (stack, remove,
 -- UnitID) share one stripe; the next ability gets the other.
@@ -543,7 +544,8 @@ local DROPDOWN_HEIGHT       = CONTROL_H
 local WARN_DROPDOWN_FONT_SIZE = 11  -- warning dropdown font size
 local COUNTDOWN_DROPDOWN_FONT_SIZE   = 13  -- countdown dropdown font size
 local BOSS_WIDE          = CCS.BOSS_ICONS == "wide"
-local SECTION_HEADER_H   = CCS.BOSS_ICONS and not BOSS_WIDE and 32 or NEW and 28 or 24
+local BASE_HEADER_H      = CCS.BOSS_ICONS and not BOSS_WIDE and 32 or NEW and 28 or 24
+local SECTION_HEADER_H   = BASE_HEADER_H   -- rounded like ROW_HEIGHT
 local BOSS_ICON          = 30  -- boss portrait size in the section header
 
 -- Boss portrait from the dungeon journal (first creature of the encounter),
@@ -1598,9 +1600,9 @@ end
 local function acquireSep(scrollChild, idx)
     if not _pool.seps[idx] then
         local s = scrollChild:CreateTexture(nil, "BACKGROUND")
-        s:SetHeight(1)
         _pool.seps[idx] = s
     end
+    _pool.seps[idx]:SetHeight(CCS.Px(scrollChild, 1))
     return _pool.seps[idx]
 end
 
@@ -1722,7 +1724,17 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
     local rightW = totalWidth - leftW
     if CCS.StopUnroll then CCS.StopUnroll() end
 
-    local y        = 4
+    -- New look: every height in the list is a whole number of screen pixels at the
+    -- current scale. With fractions, the spacing would differ from row to row.
+    local function P(units) return NEW and CCS.Px(scrollChild, units) or units end
+    local rowH = P(BASE_ROW_H)
+    if rowH ~= ROW_HEIGHT then
+        ROW_HEIGHT, CCS.ROW_HEIGHT = rowH, rowH
+        for _, r in ipairs(_pool.rows) do r.lblFrame:SetHeight(rowH) end
+    end
+    SECTION_HEADER_H = P(BASE_HEADER_H)
+
+    local y        = P(4)
     local rowIdx   = 0
     local stripeIdx = 0  -- one per ability group (parent + its sub-rows)
     local hdrIdx   = 0
@@ -1775,7 +1787,7 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
         if entry.raid and entry.raid ~= lastRaid and not bannered then
             lastRaid     = entry.raid
             justRaidHdr  = true
-            if y < -8 then y = y - 8 end
+            if y < -8 then y = y - P(8) end
 
             sepIdx = sepIdx + 1
             local s1 = acquireSep(scrollChild, sepIdx)
@@ -1784,7 +1796,7 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
             s1:SetPoint("TOPLEFT",  scrollChild, "TOPLEFT", 0,          y)
             s1:SetPoint("TOPRIGHT", scrollChild, "TOPLEFT", totalWidth, y)
             s1:Show()
-            y = y - 1
+            y = y - P(1)
 
             -- Upward fade above the header, darkest at the header's top edge and
             -- fading up, so the header pops out of the space above it.
@@ -1795,9 +1807,9 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
             bg:ClearAllPoints()
             bg:SetPoint("TOPLEFT",  scrollChild, "TOPLEFT", 0,          y)
             bg:SetPoint("TOPRIGHT", scrollChild, "TOPLEFT", totalWidth, y)
-            bg:SetHeight(32)
+            bg:SetHeight(P(32))
             bg._lbl:SetText((entry._color or RAID_COLORS[entry.raid] or "|cffcccccc") .. entry.raid .. "|r")
-            bg:Show(); y = y - 32
+            bg:Show(); y = y - P(32)
 
             sepIdx = sepIdx + 1
             local s2 = acquireSep(scrollChild, sepIdx)
@@ -1808,7 +1820,7 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
             s2:Show()
             acquireSepShadow(scrollChild, sepIdx, y - 1, totalWidth)
             if not divTopY then divTopY = y - 1 end
-            y = y - 8
+            y = y - P(8)
         end
 
         if not NEW and not justRaidHdr and y < -8 then
@@ -2007,6 +2019,7 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
             hdr._addBtn = addBtn
             addBtn:ClearAllPoints()
             addBtn:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", INDENT + ROW_INDENT, y)
+            addBtn:SetHeight(ROW_HEIGHT)
             addBtn:Show()
             y = y - ROW_HEIGHT
         end
@@ -2025,7 +2038,7 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
     for i = sepIdx  + 1, #_pool.sepShadows do _pool.sepShadows[i]:Hide() end
     if CCS.HideAddAuraButtonsFrom then CCS.HideAddAuraButtonsFrom(addIdx + 1) end
 
-    local contentH = math.abs(y) + 16
+    local contentH = math.abs(y) + P(16)
     scrollChild:SetHeight(contentH)
 
     local topY = divTopY or 0
@@ -2627,7 +2640,7 @@ local function BuildCCSOptions(panel, isStandalone)
     -- Divider below top block
     local topDivider = panel:CreateTexture(nil, "ARTWORK")
     topDivider:SetColorTexture(0.35, 0.35, 0.35, 0.8)
-    topDivider:SetHeight(1)
+    CCS.KeepLine(panel, topDivider, 1)
     topDivider:SetPoint("TOPLEFT",  topBlock, "BOTTOMLEFT",  -EDGE, 0)
     topDivider:SetPoint("TOPRIGHT", topBlock, "BOTTOMRIGHT",  EDGE, 0)
 
@@ -2773,7 +2786,7 @@ local function BuildCCSOptions(panel, isStandalone)
     local tabStrip = CreateFrame("Frame", nil, panel, "BackdropTemplate")
     tabStrip:SetSize(110, TAB_PAD + ((#CCS.MplusDungeons + 1) * (TAB_H + TAB_GAP)) - TAB_GAP + TAB_PAD)
     tabStrip:SetPoint("TOPLEFT", headerBar, "TOPRIGHT", 6 + GAP, 0)   -- 6 = window inset
-    tabStrip:SetBackdrop({ edgeFile="Interface\\Buttons\\WHITE8x8", edgeSize=1 })
+    CCS.SetBox(tabStrip, { edgeFile="Interface\\Buttons\\WHITE8x8", edgeSize=1 }, true)
     tabStrip:SetBackdropBorderColor(0.015, 0.015, 0.015, 1)
     if NEW then CCS.AddPlainHeader(tabStrip) else CCS.AddCarbon(tabStrip) end
 
@@ -2887,7 +2900,7 @@ local function BuildCCSOptions(panel, isStandalone)
     local raidTabStrip = CreateFrame("Frame", nil, panel, "BackdropTemplate")
     raidTabStrip:SetSize(110, TAB_PAD + ((#raidList + 1) * (TAB_H + TAB_GAP)) - TAB_GAP + TAB_PAD)
     raidTabStrip:SetPoint("TOPLEFT", headerBar, "TOPRIGHT", 6 + GAP, 0)
-    raidTabStrip:SetBackdrop({ edgeFile="Interface\\Buttons\\WHITE8x8", edgeSize=1 })
+    CCS.SetBox(raidTabStrip, { edgeFile="Interface\\Buttons\\WHITE8x8", edgeSize=1 }, true)
     raidTabStrip:SetBackdropBorderColor(0.015, 0.015, 0.015, 1)
     if NEW then CCS.AddPlainHeader(raidTabStrip) else CCS.AddCarbon(raidTabStrip) end
 
@@ -3034,13 +3047,14 @@ local function BuildCCSOptions(panel, isStandalone)
     -- Fixed divider under header bar (stays visible while scrolling)
     local headerDivider = panel:CreateTexture(nil, "OVERLAY", nil, 7)
     headerDivider:SetColorTexture(0.35, 0.35, 0.35, 1)
-    headerDivider:SetHeight(1)
+    CCS.KeepLine(panel, headerDivider, 1)
     headerDivider:SetPoint("TOPLEFT",  headerBar, "BOTTOMLEFT",  -EDGE, 0)
     headerDivider:SetPoint("TOPRIGHT", headerBar, "BOTTOMRIGHT",  EDGE, 0)
 
     -- Scroll frame
     local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT",     headerBar, "BOTTOMLEFT",  -EDGE, -1)
+    if NEW then scroll:SetPoint("TOPLEFT", headerDivider, "BOTTOMLEFT", 0, 0)
+    else        scroll:SetPoint("TOPLEFT", headerBar, "BOTTOMLEFT", -EDGE, -1) end
     scroll:SetPoint("BOTTOMRIGHT", panel,     "BOTTOMRIGHT", -6 + EDGE, 10)
 
     -- Brushed finish behind the list. It sits on the panel, under the window's
@@ -3181,7 +3195,7 @@ local function BuildCCSOptions(panel, isStandalone)
     rowHover:SetColorTexture(1, 1, 1, 0.05); rowHover:Hide()
     local rowMark = scrollChild:CreateTexture(nil, "BACKGROUND", nil, -5)
     rowMark:SetColorTexture(CCS.EDGE_HOVER, CCS.EDGE_HOVER, CCS.EDGE_HOVER, 1)
-    rowMark:SetWidth(2); rowMark:Hide()
+    CCS.KeepLine(scrollChild, rowMark, 2, true); rowMark:Hide()
     local hoverRow, lastX, lastY, lastScroll
     local function setHoverRow(r)
         if r == hoverRow then return end
@@ -3332,6 +3346,16 @@ local function BuildCCSOptions(panel, isStandalone)
 
     CCS._fullRebuild = function() fullRebuild() end
 
+    -- The window or the game changed scale: put everything back on whole pixels.
+    -- A hidden window does it when it opens.
+    CCS._afterScale = function()
+        if not (NEW and built and panel:IsShown()) then return end
+        if CCS._snapWindow then CCS._snapWindow() end
+        fullRebuild()
+        local pos = scroll:GetVerticalScroll() or 0
+        if pos > 0 then scroll:SetVerticalScroll(CCS.Px(scroll, pos)) end
+    end
+
     local function refreshBulkUnderlines()
         local ws = CCS.GetBulkWarnState()
         CCS.SetSelected(enableWarnBtn,  ws == "all_on",  false, unpack(CCS.ACCENT))
@@ -3438,6 +3462,8 @@ local function BuildCCSOptions(panel, isStandalone)
     end)
 
     panel:SetScript("OnShow", function()
+        if CCS._snapWindow then CCS._snapWindow() end
+        if CCS.FitTickboxes then CCS.FitTickboxes() end
         -- Invalidate caches so newly installed LSM sounds show up.
         cachedSoundItems = nil
         wipe(_warnItemsCache)
@@ -3616,13 +3642,29 @@ local function CreateStandaloneWindow()
         local top  = self:GetTop()
         self:ClearAllPoints()
         self:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+        CCS._snapWindow()
     end)
     -- Hard square edges (matches the profiles window): a 1px WHITE8X8 border on
     -- the backdrop's own fill, so corners stay crisp with no bg protrusion.
-    win:SetBackdrop({
+    CCS.SetBox(win, {
         bgFile   = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1,
-    })
+    }, true)
+
+    -- Top-left corner and height on whole screen pixels, so moving or resizing the
+    -- window never changes how the things inside it are drawn.
+    local function snapWindow(height)
+        height = height or win:GetHeight()
+        local left, top = win:GetLeft(), win:GetTop()
+        if left and top and CCS.CRISP_EDGES then
+            win:ClearAllPoints()
+            local px = CCS.Px(win, 0)   -- one screen pixel; left can be negative, so round here
+            win:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT",
+                math.floor(left / px + 0.5) * px, math.floor(top / px + 0.5) * px)
+        end
+        win:SetHeight(CCS.Px(win, height))
+    end
+    CCS._snapWindow = snapWindow
     win:SetBackdropColor(0.1, 0.1, 0.1, 0.98)
     win:SetBackdropBorderColor(0.015, 0.015, 0.015, 1)
     -- Flat areas: faint brushed finish, a touch lighter under the title block
@@ -3682,11 +3724,12 @@ local function CreateStandaloneWindow()
         local top  = win:GetTop()
         win:ClearAllPoints()
         win:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+        snapWindow()
         handle:SetScript("OnUpdate", function()
             -- Cursor pixels -> window scale (not UIParent scale).
             local curY = select(2, GetCursorPosition()) / eff
             local newH = math.max(MIN_H, math.min(MAX_H, win:GetTop() - curY))
-            win:SetHeight(newH)
+            win:SetHeight(CCS.Px(win, newH))
         end)
     end)
     handle:SetScript("OnMouseUp", function()
@@ -3705,6 +3748,7 @@ local function CreateStandaloneWindow()
         local newEff = win:GetEffectiveScale()
         win:ClearAllPoints()
         win:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", sx / newEff, sy / newEff)
+        if CCS._afterScale then CCS._afterScale() end
         if CCS.FitTickboxes then CCS.FitTickboxes() end
     end
 
@@ -3875,6 +3919,7 @@ SlashCmdList["CCS"] = function(msg)
             standaloneWindow:ClearAllPoints()
             standaloneWindow:SetPoint("CENTER")
             standaloneWindow:SetSize(780, 600)
+            CCS._snapWindow()
         end
         -- reset the profile window position and scale too
         if CCS.ResetProfilesPosition then CCS.ResetProfilesPosition() end

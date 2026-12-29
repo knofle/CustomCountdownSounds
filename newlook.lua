@@ -184,7 +184,10 @@ end
 local scaleWatch = CreateFrame("Frame")
 scaleWatch:RegisterEvent("UI_SCALE_CHANGED")
 scaleWatch:RegisterEvent("DISPLAY_SIZE_CHANGED")
-scaleWatch:SetScript("OnEvent", CCS.FitTickboxes)
+scaleWatch:SetScript("OnEvent", function()
+    if CCS._afterScale then CCS._afterScale() end
+    CCS.FitTickboxes()
+end)
 
 ------------------------------------------------------------
 -- Chip: one control in place of a tickbox plus a dropdown
@@ -975,7 +978,7 @@ function CCS.CreateBanner(parent, edge, height)
     CCS.SetFade(shade, 0, 0, 0, 0.25, 0)
     local line = b:CreateTexture(nil, "ARTWORK")
     line:SetPoint("BOTTOMLEFT"); line:SetPoint("BOTTOMRIGHT")
-    line:SetHeight(1); line:SetColorTexture(0.3, 0.3, 0.3, 1)
+    CCS.KeepLine(b, line, 1); line:SetColorTexture(0.3, 0.3, 0.3, 1)
 
     local name = CCS._makeFontString(b, "ARTWORK", "GameFontNormalLarge")
     name:SetPoint("TOPLEFT", b, "TOPLEFT", 15, -11)
@@ -1085,7 +1088,7 @@ function CCS.CreateSettingsPanel(win, width, height)
     local p = CreateFrame("Frame", nil, win, "BackdropTemplate")
     p:SetSize(width, height)
     p:SetFrameStrata("HIGH"); p:SetFrameLevel(120)
-    p:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    CCS.SetBox(p, { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 }, true)
     p:SetBackdropColor(0.095, 0.095, 0.095, 1)
     p:SetBackdropBorderColor(0.42, 0.42, 0.42, 1)
     p:EnableMouse(true)
@@ -1099,7 +1102,7 @@ function CCS.CreateSettingsPanel(win, width, height)
     function p.AddLine(y)
         local l = p:CreateTexture(nil, "ARTWORK")
         l:SetPoint("TOPLEFT", 14, y); l:SetPoint("TOPRIGHT", -14, y)
-        l:SetHeight(1); l:SetColorTexture(0.22, 0.22, 0.22, 1)
+        CCS.KeepLine(p, l, 1); l:SetColorTexture(0.22, 0.22, 0.22, 1)
     end
     catcher:SetScript("OnMouseDown", function() p:Hide() end)
     p:SetScript("OnShow", function() catcher:Show() end)

@@ -142,11 +142,33 @@ local function fitBorder(f, force)
     end
 end
 
+-- The whole number of screen pixels closest to this many units, in units.
+function CCS.Px(frame, units)
+    if not CCS.CRISP_EDGES then return units end
+    local _, screenH = GetPhysicalScreenSize()
+    local ppu = frame:GetEffectiveScale() * screenH / 768
+    if ppu <= 0 then return units end
+    return math.max(1, math.floor(units * ppu + 0.5)) / ppu
+end
+
+-- Thin divider lines, kept at a whole number of pixels.
+local lines = {}
+local function fitLine(l)
+    local size = CCS.Px(l.owner, l.units)
+    if l.wide then l.tex:SetWidth(size) else l.tex:SetHeight(size) end
+end
+function CCS.KeepLine(owner, tex, units, wide)
+    local l = { owner = owner, tex = tex, units = units, wide = wide }
+    lines[#lines + 1] = l
+    fitLine(l)
+end
+
 -- After a scale change. Hidden ones are fitted when they show.
 function CCS.FitBorders()
     for _, f in ipairs(bordered) do
-        if f:IsVisible() then fitBorder(f) end
+        if f._ccsAlways or f:IsVisible() then fitBorder(f) end
     end
+    for _, l in ipairs(lines) do fitLine(l) end
 end
 
 -- A background of a bordered frame: ends where the border begins.
@@ -197,11 +219,13 @@ end
 CCS.KeepWhole = keepWhole
 
 -- Stands in for SetBackdrop on a flat box with a 1px border. The color functions of
--- the backdrop keep working.
-function CCS.SetBox(frame, info)
+-- the backdrop keep working. always: refit it even while hidden, for frames whose
+-- OnShow is set later on.
+function CCS.SetBox(frame, info, always)
     if not CCS.CRISP_EDGES then frame:SetBackdrop(info); return end
     frame:SetBackdrop(nil)
     if frame._ccsEdges then return end
+    frame._ccsAlways = always
     local fill
     if info.bgFile then
         fill = frame:CreateTexture(nil, "BACKGROUND")
