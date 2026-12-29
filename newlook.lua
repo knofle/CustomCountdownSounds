@@ -17,6 +17,7 @@ CCS.BOSS_ICONS = "wide"
 CCS.SMOOTH_SCROLL = true  -- true: the wheel glides the ability list; false: it jumps two rows
 CCS.UNROLL = true         -- true: opening a boss or an ability slides its extra rows out; false: they just appear
 CCS.CRISP_TICKS = true    -- true: pixel-exact tickboxes; false: the older bordered ones
+CCS.CRISP_EDGES = true    -- true: pixel-exact borders on boxes and buttons; false: the older ones
 CCS.SHOW_COUNTS = false   -- true: "3 of 4 on" and meters on boss headers and side tabs
 
 -- Column positions, from the left edge of a list row.
@@ -94,6 +95,7 @@ end
 local function addWash(btn)
     local t = btn:CreateTexture(nil, "HIGHLIGHT")
     t:SetAllPoints(); t:SetColorTexture(1, 1, 1, CCS.HOVER_WASH)
+    return t
 end
 
 local function addMeter(parent)
@@ -142,6 +144,7 @@ function CCS.FitTickboxes()
     for _, cb in ipairs(tickboxes) do
         if cb:IsVisible() then fitTickbox(cb) end
     end
+    CCS.FitBorders()
 end
 
 function CCS.StyleTickbox(cb)
@@ -203,7 +206,10 @@ local function CreateChip(parent, width, isSound)
     local body = CreateFrame("Button", nil, f)
     body:SetPoint("TOPLEFT", toggle, isSound and "TOPRIGHT" or "TOPLEFT"); body:SetPoint("BOTTOMRIGHT")
     if isSound then addWash(toggle) end
-    addWash(body)
+    local wash = addWash(body)
+    CCS.KeepInside(f, bg); CCS.KeepInside(f, tint)
+    if not isSound then CCS.KeepInside(f, wash) end
+    if CCS.CRISP_EDGES then CCS.KeepWhole(f) end
     f.toggle, f.body = toggle, body
 
     local spk, tag
@@ -292,6 +298,24 @@ end
 -- Row chips. The original controls a chip replaces stay behind the row, hidden,
 -- and still own the logic; the chips mirror them and press them.
 ------------------------------------------------------------
+
+-- Faint light over a control, border included, while the mouse is on its row.
+-- Above the border and below the text, so whatever color it has stays.
+local ROW_LIFT = 0.06
+
+local function setLift(f, on)
+    local t = f._ccsLift
+    if not t then
+        if not on then return end
+        t = f:CreateTexture(nil, "BORDER", nil, 7)
+        t:SetColorTexture(1, 1, 1, ROW_LIFT)
+        local e = f._ccsEdges
+        t:SetPoint("TOPLEFT",     e and e[1] or f._ccsEdge or f, "TOPLEFT")
+        t:SetPoint("BOTTOMRIGHT", e and e[2] or f._ccsEdge or f, "BOTTOMRIGHT")
+        f._ccsLift = t
+    end
+    t:SetShown(on)
+end
 
 function CCS.AttachChips(r, cdLabel)
     local warn   -- only with SOUND_CHIPS; otherwise ui.lua shows the tickbox and dropdown
@@ -428,8 +452,10 @@ function CCS.AttachChips(r, cdLabel)
         play:SetShown(live and r._hovered and true or false)
     end
 
+    local lifted = { r.warnCB, r.warnDD, r.infoDD, r.resetBtn, t1, t2, warn }
     function r.setHover(on)
         r._hovered = on
+        for _, f in ipairs(lifted) do setLift(f, on) end
         play:SetShown(on and r._live and true or false)
     end
 end
@@ -442,11 +468,26 @@ end
 -- (0 none, 1 as strong as the title bar).
 local CARBON_MUTED = 0.5
 function CCS.AddMutedCarbon(frame, subLevel)
-    CCS.AddTiled(frame, "carbon", 64, subLevel):SetAlpha(CARBON_MUTED)
+    local tex = CCS.AddTiled(frame, "carbon", 64, subLevel)
+    tex:SetAlpha(CARBON_MUTED)
+    return tex
 end
 
-function CCS.StyleBossHeader(hdr, r, g, b)
+local HDR_EDGE_ALPHA = 0.14   -- the faint border above and below each boss name
+
+local function addHeaderEdge(hdr, side)
+    local e = CreateFrame("Frame", nil, hdr)   -- a frame, to stay above the pictures
+    e:SetFrameLevel(hdr:GetFrameLevel() + 5)
+    e:SetPoint(side .. "LEFT"); e:SetPoint(side .. "RIGHT")
+    e._line = e:CreateTexture(nil, "OVERLAY")
+    e._line:SetAllPoints()
+    return e
+end
+
+-- top: draw the upper border too. Not when another line already sits right above.
+function CCS.StyleBossHeader(hdr, r, g, b, top)
     if not hdr._bar then
+        hdr._edge, hdr._edgeTop = addHeaderEdge(hdr, "BOTTOM"), addHeaderEdge(hdr, "TOP")
         CCS.AddMutedCarbon(hdr, -1)
         hdr._base = hdr:CreateTexture(nil, "BACKGROUND", nil, 0)
         hdr._base:SetAllPoints(); hdr._base:SetColorTexture(1, 1, 1, 0.035)
@@ -462,6 +503,12 @@ function CCS.StyleBossHeader(hdr, r, g, b)
             hdr._meter:SetWidth(60); hdr._meter:SetPoint("RIGHT", hdr, "RIGHT", -84, 0)
         end
     end
+    local _, screenH = GetPhysicalScreenSize()
+    for _, e in ipairs({ hdr._edge, hdr._edgeTop }) do
+        e:SetHeight(768 / (screenH * hdr:GetEffectiveScale()))   -- one screen pixel
+        e._line:SetColorTexture(r, g, b, HDR_EDGE_ALPHA)
+    end
+    hdr._edgeTop:SetShown(top)
     CCS.SetFade(hdr._tint, r, g, b, 0.02, 0.09)
     hdr._bar:SetColorTexture(r * 0.7, g * 0.7, b * 0.7, 1)
     hdr._cr, hdr._cg, hdr._cb = r, g, b
@@ -650,11 +697,20 @@ local function setExtra(e, vis)
 end
 
 -- Put everything where it belongs with this many pixels out. all: off-screen too.
+-- Each row moves in whole screen pixels counted from where it will come to rest;
+-- a fraction off, and its text is drawn slightly differently until it stops.
 local function place(a, shown, all)
+    local _, screenH = GetPhysicalScreenSize()
+    local px = 768 / (screenH * a.scroll:GetEffectiveScale())
+    local function lift(before)   -- how far up a row with this much extra above it sits
+        local up = math.max(0, before - shown)
+        if a.goal > 0 then return math.min(before, math.floor(up / px + 0.5) * px) end
+        return before - math.min(before, math.floor((before - up) / px + 0.5) * px)
+    end
     local top    = -(a.scroll:GetVerticalScroll() or 0) + 60
     local bottom = top - (a.scroll:GetHeight() or 0) - 120
     for _, it in ipairs(a.items) do
-        local up = math.max(0, it.before - shown)
+        local up = lift(it.before)
         if up ~= it.up then
             local now, was = it.y + up, it.y + it.up
             if all or (now < top and now > bottom) or (was < top and was > bottom) then
@@ -663,13 +719,27 @@ local function place(a, shown, all)
             end
         end
     end
-    for _, e in ipairs(a.extras) do setExtra(e, math.max(0, math.min(e.h, shown - e.before))) end
-    a.arrow:SetRotation(-math.pi / 2 * shown / a.total)
+    for _, e in ipairs(a.extras) do
+        -- Reaches down to whatever comes next. Its controls sit in its middle, so it
+        -- only shrinks by even pixels, or they would land on half ones.
+        local gone = lift(e.before + e.h) - lift(e.before)
+        -- Not reached yet: hidden, or rounding could leave a one pixel sliver.
+        if shown - e.before < px / 2 or e.h - gone < px / 2 then setExtra(e, 0)
+        else setExtra(e, e.h - math.floor(gone / px / 2 + 0.01) * 2 * px) end
+    end
+    local part = shown / a.total
+    a.arrow:SetRotation(-math.pi / 2 * part)
+    for _, r in ipairs(a.stripes) do CCS.SetStripe(r, r._stripeOpen and part or 1 - part) end
+    if a.nextEdge then a.nextEdge:SetAlpha(part) end
     local h = a.fullH - (a.total - shown)
     a.child:SetHeight(h)
     -- Closing near the end of the list: follow it up instead of showing empty space.
-    local max = math.max(0, h - (a.scroll:GetHeight() or 0))
-    if (a.scroll:GetVerticalScroll() or 0) > max then a.scroll:SetVerticalScroll(max) end
+    -- Never while opening. The game can allow a little more scroll than the height
+    -- says ("over"), and pulling that back would nudge the list.
+    if a.goal == 0 then
+        local max = math.max(a.safe, h - (a.scroll:GetHeight() or 0) + a.over)
+        if (a.scroll:GetVerticalScroll() or 0) > max then a.scroll:SetVerticalScroll(max) end
+    end
 end
 
 -- Drop the animation and leave the pooled frames clean. The list calls this before it
@@ -680,6 +750,7 @@ function CCS.StopUnroll()
     unroll:Hide()
     for _, e in ipairs(a.extras) do setExtra(e, e.h) end
     a.arrow:SetRotation(0)
+    if a.nextEdge then a.nextEdge:SetAlpha(1) end
 end
 
 -- What can be opened. force sets the flag without the side effects of set.
@@ -710,7 +781,7 @@ end
 
 -- Read the open layout: which rows are extras, and what sits below them.
 local function readLayout(pool, kind, key)
-    local a = { kind = kind, key = key, extras = {}, items = {}, total = 0 }
+    local a = { kind = kind, key = key, extras = {}, items = {}, stripes = {}, total = 0 }
     local function addExtra(...)
         local e = { frames = { ... }, y = topOf((...)), h = (...):GetHeight(), before = a.total }
         e.vis = e.h
@@ -720,27 +791,43 @@ local function readLayout(pool, kind, key)
 
     local ownerY
     if kind == "boss" then
-        local hdr, nextY
+        local hdr, nextHdr, nextY
         for _, h in ipairs(pool.headers) do
             if h:IsShown() then
-                if hdr then nextY = topOf(h); break end
+                if hdr then nextHdr, nextY = h, topOf(h); break end
                 if h._bossKey == key then hdr = h end
             end
         end
         if not hdr then return end
         ownerY, a.arrow = topOf(hdr), hdr._arrow
         local extra = false
+        local nOpen, nClosed = 0, 0   -- stripe numbers with and without the extras
         for _, r in ipairs(pool.rows) do
             if r.leftCell:IsShown() then
                 local y, ab = topOf(r.leftCell), r._ability
                 if y < ownerY and (not nextY or y > nextY) then
                     -- Sub-rows come right after their ability and go with it.
-                    if not ab._event then extra = ab.advanced and not CCS.IsAbilityOptedIn(ab.key) end
-                    if extra then addExtra(r.leftCell, r.rightCell) end
+                    if not ab._event then
+                        extra = ab.advanced and not CCS.IsAbilityOptedIn(ab.key)
+                        nOpen = nOpen + 1
+                        if not extra then nClosed = nClosed + 1 end
+                    end
+                    if extra then
+                        addExtra(r.leftCell, r.rightCell)
+                    elseif (nOpen - nClosed) % 2 == 1 then
+                        -- Its stripe swaps, so fade it over on the way.
+                        r._stripeOpen = nOpen % 2 == 1
+                        a.stripes[#a.stripes + 1] = r
+                    end
                 end
             end
         end
         if hdr._addBtn then addExtra(hdr._addBtn) end
+        -- Closed, the next name sits right under this one and they share a border,
+        -- so its own upper one fades in and out on the way.
+        if nextY and math.abs(ownerY - hdr:GetHeight() - a.total - nextY) < 0.01 then
+            a.nextEdge = nextHdr._edgeTop
+        end
     else
         for _, r in ipairs(pool.rows) do
             if r.leftCell:IsShown() then
@@ -782,13 +869,7 @@ unroll:SetScript("OnUpdate", function(_, dt)
     local a = anim; if not a then unroll:Hide(); return end
     -- A slow frame (rows being built) must not swallow the whole movement.
     a.pos = a.pos + (a.goal - a.pos) * (1 - math.exp(-UNROLL_SPEED * math.min(dt, 1 / 30)))
-    -- Whole screen pixels only, like the wheel.
-    local _, screenH = GetPhysicalScreenSize()
-    local px = 768 / (screenH * a.scroll:GetEffectiveScale())
-    if math.abs(a.goal - a.pos) >= px then
-        place(a, math.max(0, math.min(a.total, math.floor(a.pos / px + 0.5) * px)))
-        return
-    end
+    if math.abs(a.goal - a.pos) >= 0.5 then place(a, a.pos); return end
     if a.goal == 0 then
         a.rebuild()           -- stops this and lays out the closed list
     else
@@ -797,6 +878,10 @@ unroll:SetScript("OnUpdate", function(_, dt)
         a.arrow:SetTexture(CCS.MEDIA_DIR .. "down_arrow")
     end
 end)
+
+-- What was opened last, and where the list was scrolled to: closing it again right
+-- after can always go back there.
+local opened = {}
 
 -- kind: "boss" (key is its bossKey) or "spell" (key is the ability's).
 function CCS.ToggleUnroll(kind, key, pool, rebuild)
@@ -809,6 +894,20 @@ function CCS.ToggleUnroll(kind, key, pool, rebuild)
         anim.goal = open and anim.total or 0
         return
     end
+    -- How much further the game lets this list scroll than its height says. Read before
+    -- anything changes, since the game only updates it a frame later.
+    local child  = pool.headers[1]:GetParent()
+    local scroll = child:GetParent()
+    local at     = scroll:GetVerticalScroll() or 0
+    local over   = anim and anim.over
+        or math.max(0, (scroll:GetVerticalScrollRange() or 0) - math.max(0, child:GetHeight() - (scroll:GetHeight() or 0)))
+    local safe   = 0
+    if open then opened.kind, opened.key, opened.at = kind, key, at
+    else
+        if opened.kind == kind and opened.key == key then safe = opened.at end
+        opened.key = nil
+    end
+
     if open or anim then
         -- Something else may still be closing: put this one's flag back while the
         -- list is laid out open.
@@ -819,6 +918,7 @@ function CCS.ToggleUnroll(kind, key, pool, rebuild)
     local a = readLayout(pool, kind, key)
     if not a then rebuild(); return end
     a.rebuild = rebuild
+    a.over, a.safe = over, open and at or safe
     a.pos  = open and 0 or a.total
     a.goal = open and a.total or 0
     anim = a
@@ -1055,7 +1155,7 @@ local function buildPicker()
     icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     local search = CreateFrame("EditBox", nil, head, "BackdropTemplate")
     search:SetSize(150, 20); search:SetPoint("RIGHT", head, "RIGHT", -8, 0)
-    search:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    CCS.SetBox(search, { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     search:SetBackdropColor(0.05, 0.05, 0.05, 1)
     search:SetBackdropBorderColor(CCS.EDGE_REST, CCS.EDGE_REST, CCS.EDGE_REST, 1)
     search:SetFontObject("GameFontHighlightSmall")
@@ -1108,6 +1208,7 @@ local function buildPicker()
         f:SetHeight(18)
         local bg = f:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints(); bg:SetColorTexture(0.09, 0.09, 0.09, 1)
+        CCS.KeepInside(f, bg)
         CCS.AddSheen(f, 0.09); CCS.StyleControl(f)
         f._fs = CCS._makeFontString(f, "OVERLAY", "GameFontHighlightSmall")
         f._fs:SetPoint("CENTER"); f._fs:SetText(label); f._fs:SetTextColor(r, g, b)
@@ -1158,6 +1259,7 @@ local function buildPicker()
         bg:SetAllPoints(); bg:SetColorTexture(0.12, 0.12, 0.12, 1)
         local tint = c:CreateTexture(nil, "BACKGROUND", nil, 1)
         tint:SetAllPoints()
+        CCS.KeepInside(c, bg); CCS.KeepInside(c, tint)
         local strip = c:CreateTexture(nil, "ARTWORK")
         strip:SetPoint("TOPLEFT"); strip:SetPoint("BOTTOMLEFT"); strip:SetWidth(2)
         local play = CreateFrame("Button", nil, c)
