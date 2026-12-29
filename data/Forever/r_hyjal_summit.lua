@@ -70,8 +70,8 @@ local entries = {
         abilities = {
             { key = "hs_lunar_mark",                label = "Lunar Mark",                   privateID = 1271351,                soundH = "file:drop",                     soundM = "file:drop",                       soundRemove = "file:clear", }, -- logs 8/8, ~6 players, magic, star forms on removal
             { key = "hs_umbral_mark",               label = "Umbral Mark",                  privateID = 1271352,                soundH = "file:drop",                     soundM = "file:drop",                       soundRemove = "file:clear", }, -- logs 8/8, ~3 players, magic, deadly black hole forms on removal
-            { key = "hs_lunar_fire",                label = "Lunar Fire",                   privateID = 1270650,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, 1 player, magic, hits 20yd on expiry
-            { key = "hs_umbral_fire",               label = "Umbral Fire",                  privateID = 1270651,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 7/8, 1 player, magic, hits 20yd on expiry
+            { key = "hs_lunar_fire",                label = "Lunar Fire",                   privateID = 1270650,                soundH = "file:out",                        soundM = "file:out", }, -- logs 8/8, 1 player, magic, hits 20yd on expiry
+            { key = "hs_umbral_fire",               label = "Umbral Fire",                  privateID = 1270651,                soundH = "file:out",                        soundM = "file:out", }, -- logs 7/8, 1 player, magic, hits 20yd on expiry
             { key = "hs_singularity",               label = "Singularity",                  privateID = 1293991,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 7/8, raid-wide pull, 15s
             { key = "hs_collapsing_star",           label = "Collapsing Star",              privateID = 1271414,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, ground
             { key = "hs_umbral_collapse",           label = "Umbral Collapse",              privateID = 1294914,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, ground
@@ -184,7 +184,7 @@ local entries = {
             { key = "hs_dire_laceration",           label = "Dire Laceration",              privateID = 1269603,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 1/1, tank bleed, -50% healing taken
             { key = "hs_dreadful_screech",          label = "Dreadful Screech",             privateID = 1269585,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 1/1, fear
             { key = "hs_savage_slam",               label = "Savage Slam",                  privateID = 1269877,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 1/1, stun 4s
-            { key = "hs_assimilation",              label = "Assimilation",                 privateID = 1269532,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 1/1, standing in the pool
+            { key = "hs_assimilation",              label = "Assimilation",                 privateID = 1269532,                soundH = "file:move",                       soundM = "file:move", }, -- logs 1/1, standing in the pool
         },
     },
 }

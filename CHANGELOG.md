@@ -10,6 +10,7 @@
 - The Oracle: added Umbral Collapse (Mythic), plays "dispel".
 - Echo of Archaedas: Umbral Grasp (Mythic) now plays "spread". Eclipsed Mote is renamed to Eclipsed Spark.
 - The Worldcore: added Azerite Chunk, Silent Oblivion and Insatiable Cosmos, off by default.
+- Barrow Deeps and Hyjal Summit (Forever): Snowdrift, Overflowing Mana and Assimilation now play "move", and Lunar Fire and Umbral Fire play "out" by default (same as release 0.8.6).
 
 ## v0.9.0-alpha5
 

@@ -64,7 +64,7 @@ local entries = {
             { key = "bd_runic_tempest",             label = "Runic Tempest",                privateID = 1295651,                soundH = "file:spread",                   soundM = "file:spread", }, -- logs 10/10, ~3 players, 12s, hurts players within 5yd
             { key = "bd_time_stop",                 label = "Time Stop",                    privateID = 1297966,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10, raid-wide stun 12s
             { key = "bd_arcane_vulnerability",      label = "Arcane Vulnerability",         privateID = 1298674,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10, raid-wide, +500% Arcane Orb damage taken, 30s
-            { key = "bd_overflowing_mana",          label = "Overflowing Mana",             privateID = 1297904,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 6/10, standing in arcane essence
+            { key = "bd_overflowing_mana",          label = "Overflowing Mana",             privateID = 1297904,                soundH = "file:move",                       soundM = "file:move", }, -- logs 6/10, standing in arcane essence
         },
     },
     {
@@ -113,7 +113,7 @@ local entries = {
         abilities = {
             { key = "bd_blizzard",                  label = "Blizzard",                     privateID = 1311628,                soundH = "file:move",                     soundM = "file:move", }, -- logs 8/8, standing in Blizzard, 10s
             { key = "bd_bitter_cold",               label = "Bitter Cold",                  privateID = 1302609,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, tank stacks
-            { key = "bd_snowdrift",                 label = "Snowdrift",                    privateID = 1305338,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 6/8, ground
+            { key = "bd_snowdrift",                 label = "Snowdrift",                    privateID = 1305338,                soundH = "file:move",                       soundM = "file:move", }, -- logs 6/8, ground
         },
     },
 }
