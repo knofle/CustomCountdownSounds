@@ -11,6 +11,9 @@ if not CCS.NEW_LOOK then return end
 -- Parts of the new look that can be switched back on.
 CCS.SOUND_CHIPS = false   -- true: speaker button and grouped sound picker; false: tickbox and dropdown
 CCS.NEW_DROPDOWN = true   -- true: flat dropdown list; false: the older bordered one
+-- Boss picture on each boss line. "wide": zoomed in at the right end, sides fading into
+-- the boss color; "right" or "middle": a small icon there; false: names only.
+CCS.BOSS_ICONS = "wide"
 CCS.SMOOTH_SCROLL = true  -- true: the wheel glides the ability list; false: it jumps two rows
 CCS.CRISP_TICKS = true    -- true: pixel-exact tickboxes; false: the older bordered ones
 CCS.SHOW_COUNTS = false   -- true: "3 of 4 on" and meters on boss headers and side tabs
@@ -443,6 +446,51 @@ function CCS.StyleBossHeader(hdr, r, g, b)
     CCS.SetFade(hdr._tint, r, g, b, 0.02, 0.09)
     hdr._bar:SetColorTexture(r * 0.7, g * 0.7, b * 0.7, 1)
     hdr._cr, hdr._cg, hdr._cb = r, g, b
+end
+
+-- Zoomed boss picture at the right end of the line, cut off at the top and bottom.
+-- Three pieces: the sides fade out through the boss color, the middle is clear.
+local STRIP_ZOOM  = 100    -- width of the whole journal picture (it is half as tall)
+local STRIP_TOP   = 0.14   -- how much of its top is cut off
+local STRIP_SIDE  = 36     -- width of each fading side
+local STRIP_MID   = 26     -- width of the clear middle
+local STRIP_ALPHA = 0.85
+
+-- Lines are reused, so this runs on every rebind; no file hides the picture.
+function CCS.SetBossStrip(hdr, file)
+    local s = hdr._strip
+    if not file then
+        if s then for _, t in ipairs(s) do t:Hide() end end
+        return
+    end
+    if not s then
+        s = {}
+        for i = 1, 3 do   -- right to left, each one attached to the last
+            local t = hdr:CreateTexture(nil, "BACKGROUND", nil, 2)
+            local to, edge, x = s[i - 1] or hdr, i == 1 and "RIGHT" or "LEFT", i == 1 and -8 or 0   -- 8: the scrollbar
+            t:SetPoint("TOPRIGHT", to, "TOP" .. edge, x, 0)
+            t:SetPoint("BOTTOMRIGHT", to, "BOTTOM" .. edge, x, 0)
+            t:SetWidth(i == 2 and STRIP_MID or STRIP_SIDE)
+            s[i] = t
+        end
+        hdr._strip = s
+    end
+    local r, g, b = hdr._cr, hdr._cg, hdr._cb
+    local bottom  = STRIP_TOP + hdr:GetHeight() / (STRIP_ZOOM / 2)
+    local right   = 0.5 + (STRIP_MID / 2 + STRIP_SIDE) / STRIP_ZOOM
+    for i, t in ipairs(s) do
+        local left = right - (i == 2 and STRIP_MID or STRIP_SIDE) / STRIP_ZOOM
+        t:SetTexture(file)
+        t:SetTexCoord(left, right, STRIP_TOP, bottom)
+        right = left
+        if t.SetGradient and CreateColor then
+            local clear, faded = CreateColor(1, 1, 1, STRIP_ALPHA), CreateColor(r, g, b, 0)
+            t:SetGradient("HORIZONTAL", i == 3 and faded or clear, i == 1 and faded or clear)
+        else
+            t:SetAlpha(i == 2 and STRIP_ALPHA or STRIP_ALPHA / 2)
+        end
+        t:Show()
+    end
 end
 
 function CCS.UpdateBossCount(hdr, isMplus)
