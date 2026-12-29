@@ -11,6 +11,7 @@ if not CCS.NEW_LOOK then return end
 -- Parts of the new look that can be switched back on.
 CCS.SOUND_CHIPS = false   -- true: speaker button and grouped sound picker; false: tickbox and dropdown
 CCS.NEW_DROPDOWN = true   -- true: flat dropdown list; false: the older bordered one
+CCS.CRISP_TICKS = true    -- true: pixel-exact tickboxes; false: the older bordered ones
 CCS.SHOW_COUNTS = false   -- true: "3 of 4 on" and meters on boss headers and side tabs
 
 -- Column positions, from the left edge of a list row.
@@ -104,6 +105,78 @@ local function setMeter(m, on, total, r, g, b)
     m:SetValue(on)
     m:SetStatusBarColor(r, g, b, 1)
 end
+
+------------------------------------------------------------
+-- Tickbox: sized in whole screen pixels
+------------------------------------------------------------
+-- One UI unit is rarely a whole number of pixels, so a 1-unit border gets rounded
+-- to 1px on some sides and 2px on others. Here the box and its border are both
+-- whole pixels, which keeps every side equal at any scale or scroll position.
+
+local tickboxes = {}
+
+local function fitTickbox(cb)
+    local _, screenH = GetPhysicalScreenSize()
+    local ppu = cb:GetEffectiveScale() * screenH / 768   -- screen pixels per UI unit
+    if ppu <= 0 or ppu == cb._ccsPpu then return end
+    cb._ccsPpu = ppu
+    local px   = 1 / ppu
+    local size = math.max(8, math.floor(cb._ccsUnits * ppu + 0.5)) * px
+    local line = math.max(1, math.floor(ppu + 0.5)) * px
+    -- A hair off center: an edge exactly between two pixels could round either way.
+    local d = 0.03 * px
+    cb:SetSize(size, size)
+    cb._ccsEdge:SetPoint("TOPLEFT", d, d)
+    cb._ccsEdge:SetPoint("BOTTOMRIGHT", d, d)
+    cb._ccsFill:SetPoint("TOPLEFT", line + d, d - line)
+    cb._ccsFill:SetPoint("BOTTOMRIGHT", d - line, line + d)
+end
+
+-- After a scale change. Hidden boxes are fitted when they show.
+function CCS.FitTickboxes()
+    for _, cb in ipairs(tickboxes) do
+        if cb:IsVisible() then fitTickbox(cb) end
+    end
+end
+
+function CCS.StyleTickbox(cb)
+    if cb._ccsFill then return end
+    cb._ccsUnits = cb:GetWidth()
+    cb._ccsEdge = cb:CreateTexture(nil, "BACKGROUND", nil, 0)
+    cb._ccsFill = cb:CreateTexture(nil, "BACKGROUND", nil, 1)
+    cb:SetCheckedTexture(CCS.MEDIA_DIR .. "tick")
+    local tick = cb:GetCheckedTexture()
+    tick:ClearAllPoints(); tick:SetAllPoints()
+
+    local green, hover = false, false
+    local function paint()
+        if green then
+            if hover then cb._ccsEdge:SetColorTexture(0.55, 0.92, 0.55, 1)
+            else          cb._ccsEdge:SetColorTexture(0.36, 0.75, 0.36, 1) end
+            cb._ccsFill:SetColorTexture(0.07, 0.11, 0.07, 1)
+            tick:SetVertexColor(0.36, 0.75, 0.36, 1)
+        else
+            local v = hover and CCS.EDGE_HOVER or 0.33
+            cb._ccsEdge:SetColorTexture(v, v, v, 1)
+            cb._ccsFill:SetColorTexture(0.06, 0.06, 0.06, 1)
+            tick:SetVertexColor(0.91, 0.91, 0.91, 1)
+        end
+    end
+    -- Green: an extra ability, or one with a changed sound or time.
+    function cb.SetGreen(on) green = on and true or false; paint() end
+    cb:HookScript("OnEnter", function() hover = true;  paint() end)
+    cb:HookScript("OnLeave", function() hover = false; paint() end)
+    cb:HookScript("OnHide",  function() hover = false; paint() end)
+    cb:HookScript("OnShow",  fitTickbox)
+    paint()
+    fitTickbox(cb)
+    tickboxes[#tickboxes + 1] = cb
+end
+
+local scaleWatch = CreateFrame("Frame")
+scaleWatch:RegisterEvent("UI_SCALE_CHANGED")
+scaleWatch:RegisterEvent("DISPLAY_SIZE_CHANGED")
+scaleWatch:SetScript("OnEvent", CCS.FitTickboxes)
 
 ------------------------------------------------------------
 -- Chip: one control in place of a tickbox plus a dropdown

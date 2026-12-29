@@ -211,6 +211,7 @@ local function stripCheckBorder(cb)
     cb:SetPushedTexture("")
     cb:SetHighlightTexture("")
     cb:SetDisabledTexture("")
+    if CCS.CRISP_TICKS then CCS.StyleTickbox(cb); return end
     cb:SetCheckedTexture("Interface\\Buttons\\UI-CheckBox-Check")
     local t = cb:GetCheckedTexture()
     if t then t:SetVertexColor(0.9, 0.9, 0.9, 1) end
@@ -235,6 +236,7 @@ end
 CCS._stripCheckBorder = stripCheckBorder
 
 local function setAdvancedCbBorder(cb, isAdvanced)
+    if cb and cb.SetGreen then cb.SetGreen(isAdvanced); return end
     if not cb or not cb._ccsBorder then return end
     local b = cb._ccsBorder
     local r, g, bl = CCS.EDGE_REST, CCS.EDGE_REST, CCS.EDGE_REST
@@ -3613,6 +3615,7 @@ local function CreateStandaloneWindow()
         local newEff = win:GetEffectiveScale()
         win:ClearAllPoints()
         win:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", sx / newEff, sy / newEff)
+        if CCS.FitTickboxes then CCS.FitTickboxes() end
     end
 
     win:SetScale(CCS.GetScale and CCS.GetScale() or 1.0)

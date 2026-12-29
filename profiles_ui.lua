@@ -538,6 +538,7 @@ function CCS._applyProfilesScale(v)
     local newEff = panel:GetEffectiveScale()
     panel:ClearAllPoints()
     panel:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", sx / newEff, sy / newEff)
+    if CCS.FitTickboxes then CCS.FitTickboxes() end
 end
 
 -- Reset the profile window to its default centered position and current scale.
@@ -548,6 +549,7 @@ function CCS.ResetProfilesPosition()
     panel:SetScale(CCS.GetScale and CCS.GetScale() or 1.0)
     panel:ClearAllPoints()
     panel:SetPoint("TOPLEFT", UIParent, "CENTER", -273, 220)
+    if CCS.FitTickboxes then CCS.FitTickboxes() end
 end
 
 function CCS.ToggleProfiles()
