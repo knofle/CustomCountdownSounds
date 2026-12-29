@@ -9,19 +9,153 @@ local function previewSound(value)
 end
 
 ------------------------------------------------------------
+-- Textured look (shared with ui.lua)
+------------------------------------------------------------
+
+-- Vertical fade of one colour, from alpha aBottom to alpha aTop.
+function CCS.SetFade(tex, r, g, b, aBottom, aTop)
+    tex:SetColorTexture(1, 1, 1, 1)   -- gradient supplies the real colour/alpha
+    if tex.SetGradient and CreateColor then
+        tex:SetGradient("VERTICAL", CreateColor(r, g, b, aBottom), CreateColor(r, g, b, aTop))
+    else
+        tex:SetGradientAlpha("VERTICAL", r, g, b, aBottom, r, g, b, aTop)
+    end
+end
+
+-- Repeating texture from media\\, behind the frame's content. size = UI units one
+-- tile covers. l/r/t/b push the edges outward past the frame (negative = inset).
+function CCS.AddTiled(frame, file, size, subLevel, l, r, t, b)
+    l, r, t, b = l or 0, r or 0, t or 0, b or 0
+    local tex = frame:CreateTexture(nil, "BACKGROUND", nil, subLevel or 0)
+    tex:SetPoint("TOPLEFT",     frame, "TOPLEFT",     -l,  t)
+    tex:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT",  r, -b)
+    tex:SetTexture(CCS.MEDIA_DIR .. file, "REPEAT", "REPEAT")
+    local texW, texH, shift = 0, 0, 0
+    local function apply()
+        if texW > 0 and texH > 0 then
+            tex:SetTexCoord(0, texW / size, shift, shift + texH / size)
+        end
+    end
+    local function fit(_, w, h)
+        texW, texH = (w or 0) + l + r, (h or 0) + t + b
+        apply()
+    end
+    frame:HookScript("OnSizeChanged", fit)
+    fit(nil, frame:GetWidth(), frame:GetHeight())
+    -- Slide the pattern up by y UI units, to follow a scrolling list.
+    function tex.ScrollTo(y)
+        shift = ((y or 0) % size) / size
+        apply()
+    end
+    return tex
+end
+
+-- Carbon fiber panel: weave, light from above, shade below, thin top highlight.
+function CCS.AddCarbon(frame, l, r, t, b)
+    local tex = CCS.AddTiled(frame, "carbon", 64, 0, l, r, t, b)
+    local hi = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
+    hi:SetPoint("TOPLEFT", tex, "TOPLEFT"); hi:SetPoint("BOTTOMRIGHT", tex, "RIGHT")
+    CCS.SetFade(hi, 1, 1, 1, 0, 0.05)
+    local lo = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
+    lo:SetPoint("TOPLEFT", tex, "LEFT"); lo:SetPoint("BOTTOMRIGHT", tex, "BOTTOMRIGHT")
+    CCS.SetFade(lo, 0, 0, 0, 0.30, 0)
+    local line = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
+    line:SetPoint("TOPLEFT", tex, "TOPLEFT"); line:SetPoint("TOPRIGHT", tex, "TOPRIGHT")
+    line:SetHeight(1); line:SetColorTexture(1, 1, 1, 0.04)
+    return tex
+end
+
+-- Soft sheen over a button's flat background.
+function CCS.AddSheen(frame, alpha, inset)
+    inset = inset or 0
+    local s = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
+    s:SetPoint("TOPLEFT", inset, -inset); s:SetPoint("BOTTOMRIGHT", -inset, inset)
+    CCS.SetFade(s, 1, 1, 1, 0, alpha)
+end
+
+-- Shared control look: every button, dropdown and tickbox uses these greys.
+CCS.EDGE_REST  = 0.27   -- resting 1px border
+CCS.EDGE_HOVER = 0.58   -- border under the mouse
+CCS.EDGE_DIM   = 0.18   -- disabled / locked
+CCS.HOVER_WASH = 0.07   -- white wash under the mouse
+CCS.ACCENT     = { 0.84, 0.66, 0.10 }   -- gold, for selected buttons
+
+-- 1px border from four textures. On the HIGHLIGHT layer it only shows on hover.
+local function addEdges(frame, layer, v)
+    local e = {}
+    for i = 1, 4 do
+        e[i] = frame:CreateTexture(nil, layer)
+        e[i]:SetColorTexture(v, v, v, 1)
+    end
+    e[1]:SetPoint("TOPLEFT");    e[1]:SetPoint("TOPRIGHT");    e[1]:SetHeight(1)
+    e[2]:SetPoint("BOTTOMLEFT"); e[2]:SetPoint("BOTTOMRIGHT"); e[2]:SetHeight(1)
+    e[3]:SetPoint("TOPLEFT");    e[3]:SetPoint("BOTTOMLEFT");  e[3]:SetWidth(1)
+    e[4]:SetPoint("TOPRIGHT");   e[4]:SetPoint("BOTTOMRIGHT"); e[4]:SetWidth(1)
+    return e
+end
+
+function CCS.SetEdgeColor(frame, r, g, b)
+    if not frame._ccsEdges then frame._ccsEdges = addEdges(frame, "BORDER", 0) end
+    for _, t in ipairs(frame._ccsEdges) do t:SetColorTexture(r, g or r, b or r, 1) end
+end
+
+-- Border plus hover for any Button. Replaces Blizzard's own highlight glow.
+function CCS.StyleControl(btn, rest)
+    btn._ccsRest = rest or CCS.EDGE_REST
+    CCS.SetEdgeColor(btn, btn._ccsRest)
+    btn:SetHighlightTexture("Interface\\Buttons\\WHITE8X8")
+    local hl = btn:GetHighlightTexture()
+    if hl then
+        hl:ClearAllPoints(); hl:SetAllPoints()
+        hl:SetTexCoord(0, 1, 0, 1)
+        hl:SetBlendMode("BLEND")
+        hl:SetVertexColor(1, 1, 1, CCS.HOVER_WASH)
+    end
+    addEdges(btn, "HIGHLIGHT", CCS.EDGE_HOVER)
+end
+
+-- Selected state: a colour tint with a solid bar, on the left for tabs and
+-- along the bottom for buttons.
+function CCS.SetSelected(btn, on, isTab, r, g, b)
+    btn._ccsSelected = on and true or false
+    if on and not btn._ccsTint then
+        btn._ccsTint = btn:CreateTexture(nil, "BACKGROUND", nil, 4)
+        btn._ccsTint:SetAllPoints()
+        local bar = btn:CreateTexture(nil, "ARTWORK")
+        bar:SetPoint("BOTTOMLEFT")
+        if isTab then bar:SetPoint("TOPLEFT"); bar:SetWidth(3)
+        else          bar:SetPoint("BOTTOMRIGHT"); bar:SetHeight(2) end
+        btn._ccsBar = bar
+    end
+    if btn._ccsTint then btn._ccsTint:SetShown(on); btn._ccsBar:SetShown(on) end
+    if on then
+        if isTab then CCS.SetFade(btn._ccsTint, r, g, b, 0.08, 0.30)
+        else          CCS.SetFade(btn._ccsTint, r, g, b, 0.20, 0.04) end
+        btn._ccsBar:SetColorTexture(r, g, b, 1)
+    end
+    if on and isTab then CCS.SetEdgeColor(btn, r * 0.5, g * 0.5, b * 0.5)
+    else                 CCS.SetEdgeColor(btn, btn._ccsRest or CCS.EDGE_REST) end
+end
+
+------------------------------------------------------------
 -- Dropdown widget
 ------------------------------------------------------------
 
 local CCS_DropdownPopup
 
+-- CCS.NEW_DROPDOWN (newlook.lua) picks the flat style. The older bordered one is
+-- kept below and used when that is off. Both show the same number of rows.
+local MAX_VISIBLE = 13
+local function popupSizes()
+    if CCS.NEW_DROPDOWN then return 18, 4, 8, 26 end
+    return 16, 6, 14, 22
+end
+
 local function CCS_GetOrCreatePopup()
     if CCS_DropdownPopup then return CCS_DropdownPopup end
 
-    local MAX_VISIBLE = 13
-    local ROW_H    = 16
-    local PAD      = 6
-    local SCROLL_W = 14
-    local SEARCH_H = 22
+    local flat = CCS.NEW_DROPDOWN
+    local ROW_H, PAD, SCROLL_W, SEARCH_H = popupSizes()
     local PREV_W   = 22
 
     local popup = CreateFrame("Frame", "CCS_DropdownPopup", UIParent, "BackdropTemplate")
@@ -35,6 +169,12 @@ local function CCS_GetOrCreatePopup()
     })
     popup:SetBackdropColor(0.1, 0.1, 0.1, 0.97)
     popup:SetBackdropBorderColor(0.5, 0.5, 0.5, 1)
+    if flat then
+        popup:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+        popup:SetBackdropColor(0.095, 0.095, 0.095, 1)
+        popup:SetBackdropBorderColor(0.27, 0.27, 0.27, 1)
+        if CCS.AddShadow then CCS.AddShadow(popup, 15, 0.5) end
+    end
     popup:Hide()
     popup._buttons = {}
     popup._owner   = nil
@@ -64,6 +204,18 @@ local function CCS_GetOrCreatePopup()
     searchHint:SetPoint("RIGHT", searchBox, "RIGHT", -6, 0)
     searchHint:SetJustifyH("LEFT")
     searchHint:SetText("Type to search...")
+    if flat then
+        -- No box of its own: a line under it separates it from the list.
+        searchBox:ClearAllPoints()
+        searchBox:SetPoint("TOPLEFT", popup, "TOPLEFT", 1, -1)
+        searchBox:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -1, -1)
+        searchBox:SetBackdrop(nil)
+        searchBox:SetTextInsets(12, 12, 0, 0)
+        searchHint:SetPoint("LEFT", searchBox, "LEFT", 12, 0)
+        local rule = searchBox:CreateTexture(nil, "ARTWORK")
+        rule:SetPoint("BOTTOMLEFT"); rule:SetPoint("BOTTOMRIGHT")
+        rule:SetHeight(1); rule:SetColorTexture(0.2, 0.2, 0.2, 1)
+    end
 
     local clipper = CreateFrame("Frame", nil, popup)
     clipper:SetPoint("BOTTOMRIGHT", popup, "BOTTOMRIGHT", -(PAD + SCROLL_W + 2), PAD)
@@ -86,6 +238,10 @@ local function CCS_GetOrCreatePopup()
     thumb:SetColorTexture(0.5, 0.5, 0.5, 0.8)
     popup._thumb = thumb
     popup._track = track
+    if flat then
+        track:SetBackdrop(nil)
+        thumb:SetColorTexture(0.47, 0.47, 0.47, 1)
+    end
 
     local function UpdateThumb()
         local total   = popup._total or 0
@@ -99,6 +255,11 @@ local function CCS_GetOrCreatePopup()
         local frac   = (popup._offset or 0) / math.max(1, total - visible)
         thumb:SetHeight(thumbH)
         thumb:ClearAllPoints()
+        if flat then
+            thumb:SetWidth(3)
+            thumb:SetPoint("TOPRIGHT", track, "TOPRIGHT", -2, -(travel * frac))
+            return
+        end
         thumb:SetPoint("TOPLEFT",  track, "TOPLEFT",  2, -(travel * frac))
         thumb:SetPoint("TOPRIGHT", track, "TOPRIGHT", -2, -(travel * frac))
     end
@@ -123,7 +284,24 @@ local function CCS_GetOrCreatePopup()
                     row._text:SetPoint("RIGHT", row, "RIGHT", -4, 0)
                     row._prev:Hide()
                 end
-                row._text:SetText(item.label)
+                local label = item.label
+                if flat then
+                    -- "(default)" becomes a tag on the right, and the current
+                    -- sound gets a gold bar instead of a star.
+                    local bare = item.value == "__default__" and label:match("^(.*) %(default%)$")
+                    row._tag:SetShown(bare ~= nil and bare ~= false)
+                    if bare then
+                        label = bare
+                        row._tag:ClearAllPoints()
+                        row._tag:SetPoint("RIGHT", row, "RIGHT", wide and -(PREV_W + 8) or -8, 0)
+                    end
+                    row._text:ClearAllPoints()
+                    row._text:SetPoint("LEFT", row, "LEFT", 11, 0)
+                    if bare then        row._text:SetPoint("RIGHT", row._tag, "LEFT", -4, 0)
+                    elseif wide then    row._text:SetPoint("RIGHT", row, "RIGHT", -(PREV_W + 6), 0)
+                    else                row._text:SetPoint("RIGHT", row, "RIGHT", -4, 0) end
+                end
+                row._text:SetText(label)
                 -- Pooled rows: set the face every time. If the custom font
                 -- isn't cached yet SetFont fails; fall back and retry shortly.
                 local size  = row._text._ccsSize or 12
@@ -132,7 +310,9 @@ local function CCS_GetOrCreatePopup()
                     row._text:SetFont(row._text._ccsFace, size, flags)
                     fontMissed = true
                 end
-                row._check:SetText(item.value == (owner and owner._value) and "|cff00ff00*|r" or "")
+                local current = item.value == (owner and owner._value)
+                row._check:SetText(current and not flat and "|cff00ff00*|r" or "")
+                if flat then row._sel:SetShown(current); row._bar:SetShown(current) end
                 row:ClearAllPoints()
                 row:SetPoint("TOPLEFT",  clipper, "TOPLEFT",  0, -(i-1)*ROW_H)
                 row:SetPoint("TOPRIGHT", clipper, "TOPRIGHT", 0, -(i-1)*ROW_H)
@@ -236,6 +416,22 @@ local function CCS_GetOrCreatePopup()
         row._text._ccsFlags = row._text._ccsFlags or ""
         row._text:SetPoint("LEFT", row._check, "RIGHT", 2, 0)
         row._text:SetJustifyH("LEFT")
+        if flat then
+            local gr, gg, gb = unpack(CCS.ACCENT)
+            row._sel = row:CreateTexture(nil, "BACKGROUND")
+            row._sel:SetAllPoints()
+            if row._sel.SetGradient and CreateColor then
+                row._sel:SetColorTexture(1, 1, 1, 1)
+                row._sel:SetGradient("HORIZONTAL", CreateColor(gr, gg, gb, 0.30), CreateColor(gr, gg, gb, 0.03))
+            else
+                row._sel:SetColorTexture(gr, gg, gb, 0.18)
+            end
+            row._bar = row:CreateTexture(nil, "ARTWORK")
+            row._bar:SetPoint("TOPLEFT"); row._bar:SetPoint("BOTTOMLEFT")
+            row._bar:SetWidth(2); row._bar:SetColorTexture(gr, gg, gb, 1)
+            row._tag = CCS._makeFontString(row, "OVERLAY", "GameFontDisableSmall")
+            row._tag:SetText("default")
+        end
         local hl = row:CreateTexture(nil, "HIGHLIGHT")
         hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.1)
         local prev = CreateFrame("Button", nil, row)
@@ -270,6 +466,8 @@ local function CCS_GetOrCreatePopup()
 
     popup:SetScript("OnHide", function()
         catcher:Hide()
+        track:SetScript("OnUpdate", nil)
+        if popup._owner then popup._owner:SetOpenLook(false) end
         searchBox:SetText("")
         searchBox:ClearFocus()
     end)
@@ -288,7 +486,12 @@ local function CCS_CreateDropdown(parent, width, height, fontSize)
         insets   = { left=1, right=1, top=1, bottom=1 },
     })
     btn:SetBackdropColor(0.15, 0.15, 0.15, 1)
-    btn:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
+    btn:SetBackdropBorderColor(CCS.EDGE_REST, CCS.EDGE_REST, CCS.EDGE_REST, 1)
+    CCS.AddSheen(btn, 0.07, 1)
+    -- Hover wash; hidden while disabled or locked.
+    local wash = btn:CreateTexture(nil, "HIGHLIGHT")
+    wash:SetPoint("TOPLEFT", 1, -1); wash:SetPoint("BOTTOMRIGHT", -1, 1)
+    wash:SetColorTexture(1, 1, 1, CCS.HOVER_WASH)
 
     local fontFace, _, fontFlags = GameFontHighlightSmall:GetFont()
     btn._label = btn:CreateFontString(nil, "OVERLAY")
@@ -311,6 +514,29 @@ local function CCS_CreateDropdown(parent, width, height, fontSize)
     arrow:SetPoint("RIGHT", btn, "RIGHT", -6, 0)
     arrow:SetVertexColor(0.8, 0.8, 0.8, 1)
     btn._arrow = arrow
+    if CCS.NEW_DROPDOWN then
+        arrow:SetTexture(CCS.MEDIA_DIR .. "chevron")
+        arrow:SetSize(10, 10)
+        arrow:SetPoint("RIGHT", btn, "RIGHT", -7, 0)
+    end
+
+    -- Open state: gold border, arrow pointing up.
+    function btn:SetOpenLook(open)
+        if not CCS.NEW_DROPDOWN then return end
+        self._open = open and true or false
+        if self._open then
+            local r, g, b = unpack(CCS.ACCENT)
+            self:SetBackdropBorderColor(r, g, b, 1)
+            arrow:SetVertexColor(r, g, b, 1)
+            arrow:SetTexCoord(0, 1, 1, 0)
+        else
+            local v = not self._enabled and CCS.EDGE_DIM or (self:IsMouseOver() and CCS.EDGE_HOVER) or CCS.EDGE_REST
+            self:SetBackdropBorderColor(v, v, v, 1)
+            local a = self._enabled and 0.8 or 0.4
+            arrow:SetVertexColor(a, a, a, 1)
+            arrow:SetTexCoord(0, 1, 0, 1)
+        end
+    end
 
     btn._items    = {}
     btn._value    = nil
@@ -318,21 +544,18 @@ local function CCS_CreateDropdown(parent, width, height, fontSize)
     btn._enabled  = true
 
     btn:SetScript("OnEnter", function(self)
-        if self._enabled then self:SetBackdropBorderColor(0.8, 0.8, 0.8, 1) end
+        if self._enabled and not self._open then self:SetBackdropBorderColor(CCS.EDGE_HOVER, CCS.EDGE_HOVER, CCS.EDGE_HOVER, 1) end
     end)
     btn:SetScript("OnLeave", function(self)
-        if self._enabled then self:SetBackdropBorderColor(0.4, 0.4, 0.4, 1) end
+        if self._enabled and not self._open then self:SetBackdropBorderColor(CCS.EDGE_REST, CCS.EDGE_REST, CCS.EDGE_REST, 1) end
     end)
     btn:SetScript("OnClick", function(self)
         if not self._enabled then return end
         local popup = CCS_GetOrCreatePopup()
         if popup:IsShown() and popup._owner == self then popup:Hide(); return end
 
-        local MAX_VISIBLE = 13
-        local ROW_H    = 16
-        local PAD      = 6
-        local SCROLL_W = 14
-        local SEARCH_H = 22
+        local flat = CCS.NEW_DROPDOWN
+        local ROW_H, PAD, SCROLL_W, SEARCH_H = popupSizes()
         local hasSearch = self._widePreview or self._wantSearch
         -- _noScroll hides the empty scroll column (hasSearch overrides).
         local noScroll  = self._noScroll and not hasSearch
@@ -358,16 +581,34 @@ local function CCS_CreateDropdown(parent, width, height, fontSize)
         popup._track:SetShown(not noScroll)
 
         local visible = math.min(#self._items, MAX_VISIBLE)
+        if flat then
+            -- Rows run edge to edge; the scrollbar only takes room when needed.
+            local scrolls = #self._items > MAX_VISIBLE
+            local top     = 1 + PAD + (hasSearch and SEARCH_H or 0)
+            scrollW = scrolls and SCROLL_W or 0
+            popup._track:SetShown(scrolls)
+            popup._track:ClearAllPoints()
+            popup._track:SetPoint("TOPRIGHT",    popup, "TOPRIGHT",    -1, -top)
+            popup._track:SetPoint("BOTTOMRIGHT", popup, "BOTTOMRIGHT", -1, 1 + PAD)
+            popup._clipper:ClearAllPoints()
+            popup._clipper:SetPoint("TOPLEFT",     popup, "TOPLEFT",     1, -top)
+            popup._clipper:SetPoint("BOTTOMRIGHT", popup, "BOTTOMRIGHT", -(1 + scrollW), 1 + PAD)
+        end
         local pw = hasSearch and (math.max(width * 2, 260) + scrollW + PAD)
                              or  ((self._popupWidth or width or 110) + scrollW + PAD)
         local extraH = hasSearch and (SEARCH_H + 4) or 0
         popup:SetSize(pw, PAD*2 + visible*ROW_H + extraH)
+        if flat then
+            local w = hasSearch and math.max(width * 2, 280) or (self._popupWidth or width or 110)
+            popup:SetSize(w + (hasSearch and 0 or scrollW), 2 + PAD*2 + visible*ROW_H + (hasSearch and SEARCH_H or 0))
+        end
         -- popup on UIParent; match owner scale.
         local ownerEff = self:GetEffectiveScale()
         local puEff    = UIParent:GetEffectiveScale()
         popup:SetScale(ownerEff / puEff)
         popup:ClearAllPoints()
-        popup:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, -2)
+        popup:SetPoint("TOPLEFT", self._popupAnchor or self, "BOTTOMLEFT", 0, -2)
+        self:SetOpenLook(true)
         popup._refresh()
         popup:Show()
         popup._catcher:Show()
@@ -388,9 +629,9 @@ local function CCS_CreateDropdown(parent, width, height, fontSize)
             if locked then self._label:SetTextColor(0.5, 0.5, 0.5, 1)
             else           self._label:SetTextColor(1, 1, 1, 1) end
         end
-        self:SetBackdropBorderColor(locked and 0.22 or 0.4,
-                                    locked and 0.22 or 0.4,
-                                    locked and 0.22 or 0.4, 1)
+        wash:SetShown(not locked)
+        local v = locked and CCS.EDGE_DIM or CCS.EDGE_REST
+        self:SetBackdropBorderColor(v, v, v, 1)
     end
 
     function btn:SetValue(value)
@@ -412,17 +653,18 @@ local function CCS_CreateDropdown(parent, width, height, fontSize)
 
     function btn:SetEnabled(enabled)
         self._enabled = enabled and true or false
+        wash:SetShown(self._enabled)
         if self._enabled then
             self._label:SetTextColor(1,   1,   1)
             self._arrow:SetVertexColor(0.8, 0.8, 0.8, 1)
             local isOverride = (not self._noGreen) and self._value and self._value ~= "__default__"
             self:SetBackdropColor(isOverride and 0.05 or 0.15, isOverride and 0.28 or 0.15, isOverride and 0.05 or 0.15, 1)
-            self:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
+            self:SetBackdropBorderColor(CCS.EDGE_REST, CCS.EDGE_REST, CCS.EDGE_REST, 1)
         else
             self._label:SetTextColor(0.5, 0.5, 0.5)
             self._arrow:SetVertexColor(0.4, 0.4, 0.4, 1)
             self:SetBackdropColor(0.1, 0.1, 0.1, 1)
-            self:SetBackdropBorderColor(0.25, 0.25, 0.25, 1)
+            self:SetBackdropBorderColor(CCS.EDGE_DIM, CCS.EDGE_DIM, CCS.EDGE_DIM, 1)
         end
     end
 

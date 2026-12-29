@@ -213,7 +213,8 @@ local function commitSpellID(row, text)
     -- New aura has no sound until one is chosen.
     print("|cffffff00CCS:|r Added "
         .. ((info and info.name) or ("spell " .. spellID))
-        .. ". Tick its box and pick a sound to start using it.")
+        .. (CCS.SOUND_CHIPS and ". Pick a sound to start using it."
+                          or ". Tick its box and pick a sound to start using it."))
 
     CCS.RefreshSounds()
     if CCS._fullRebuild then CCS._fullRebuild() end
@@ -223,25 +224,20 @@ end
 local function styleButton(btn, label)
     local bg = btn:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints(); bg:SetColorTexture(0.06, 0.06, 0.06, 0.95)
-    local border = CreateFrame("Frame", nil, btn, "BackdropTemplate")
-    border:SetAllPoints()
-    border:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
-    border:SetBackdropBorderColor(0.25, 0.25, 0.25, 1)
+    CCS.AddSheen(btn, 0.09)
+    CCS.StyleControl(btn)
     local fs = CCS._makeFontString(btn, "OVERLAY", "GameFontNormalSmall")
     fs:SetAllPoints(); fs:SetJustifyH("CENTER"); fs:SetJustifyV("MIDDLE")
     fs:SetText(label)
-    local hl = btn:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.08)
-    if CCS._addBorderHighlight then CCS._addBorderHighlight(btn, border) end
     return fs
 end
 
 function CCS.AcquireAddAuraButton(parent, idx)
     local row = _addRows[idx]
     if not row then
-        local h = CCS.ROW_HEIGHT or 22
+        local h = CCS.CONTROL_H or 20
         row = CreateFrame("Frame", nil, parent)
-        row:SetSize(340, h)
+        row:SetSize(340, CCS.ROW_HEIGHT or 24)
 
         -- Collapsed state.
         local addBtn = CreateFrame("Button", nil, row)
@@ -259,14 +255,14 @@ function CCS.AcquireAddAuraButton(parent, idx)
         lbl:SetText("|cffaaaaaaSpell ID|r")
 
         local box = CreateFrame("Frame", nil, row, "BackdropTemplate")
-        box:SetSize(74, h - 4)
+        box:SetSize(74, h)
         box:SetPoint("LEFT", lbl, "RIGHT", 6, 0)
         box:SetBackdrop({
             bgFile   = "Interface\\Buttons\\WHITE8X8",
-            edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2,
+            edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1,
         })
-        box:SetBackdropColor(0.1, 0.1, 0.1, 1)
-        box:SetBackdropBorderColor(0.25, 0.25, 0.25, 1)
+        box:SetBackdropColor(0.05, 0.05, 0.05, 1)
+        box:SetBackdropBorderColor(CCS.EDGE_REST, CCS.EDGE_REST, CCS.EDGE_REST, 1)
 
         local eb = CreateFrame("EditBox", nil, box)
         eb:SetAllPoints()
@@ -278,7 +274,7 @@ function CCS.AcquireAddAuraButton(parent, idx)
         eb:SetTextColor(1, 1, 1, 1)
 
         -- Unit dropdown: which unit's aura the new sound listens on.
-        local unitDD = CCS.CreateDropdown(row, 84, h - 2, 11)
+        local unitDD = CCS.CreateDropdown(row, 84, h, 11)
         unitDD._noGreen = true
         unitDD:SetPoint("LEFT", box, "RIGHT", 6, 0)
         do

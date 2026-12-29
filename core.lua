@@ -1084,7 +1084,7 @@ function CCS.SetAllCD(val, module)
             apply("M")
         else
             apply("H")
-            apply("M")
+            if not CCS.IsForever then apply("M") end   -- one difficulty there
         end
     end)
 end
@@ -1124,7 +1124,7 @@ function CCS.GetBulkCDState(module)
         local function isEnabled(diff)
             return p.countdownEnabled[ability.key] and p.countdownEnabled[ability.key][diff] == true
         end
-        local diffs = isMplus and {"M"} or {"H", "M"}
+        local diffs = isMplus and {"M"} or CCS.IsForever and {"H"} or {"H", "M"}
         for _, d in ipairs(diffs) do
             if hasDefault(d) or hasOverride(d) or isEnabled(d) then
                 seen = seen + 1

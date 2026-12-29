@@ -1,6 +1,10 @@
 -- ui.lua
 local addonName = ...
 
+-- Sound chips, picker, banner and Settings panel. Switched in newlook.lua; with it
+-- off, everything below falls back to the previous layout.
+local NEW = CCS.NEW_LOOK
+
 -- Live search filter for the ability list (lowercased). Empty = no filter.
 local searchQuery = ""
 
@@ -145,19 +149,35 @@ local function refreshOwningAbility(a)
     CCS.RefreshAbility(target.key, target)
 end
 
-local function setButtonBg(btn, r, g, b)
+local function setButtonBg(btn, r, g, b, a)
     if not btn._bg then
         local tex = btn:CreateTexture(nil, "BACKGROUND")
         tex:SetAllPoints()
         btn._bg = tex
     end
-    btn._bg:SetColorTexture(r, g, b, 1)
+    btn._bg:SetColorTexture(r, g, b, a or 1)
 end
 
-local function stripButtonBorder(btn)
+-- "|cffRRGGBB" -> r, g, b (0-1), falling back to the gold accent.
+local function colorRGB(code)
+    local r, g, b = (code or ""):match("^|c%x%x(%x%x)(%x%x)(%x%x)")
+    if not r then return unpack(CCS.ACCENT) end
+    return tonumber(r, 16) / 255, tonumber(g, 16) / 255, tonumber(b, 16) / 255
+end
+
+-- isTab: softer sheen and border, and dimmed until hovered or selected.
+local function stripButtonBorder(btn, isTab)
     if btn.Left   then btn.Left:Hide()   end
     if btn.Middle then btn.Middle:Hide() end
     if btn.Right  then btn.Right:Hide()  end
+    setButtonBg(btn, 0.10, 0.10, 0.10)
+    CCS.AddSheen(btn, isTab and 0.05 or 0.09)
+    CCS.StyleControl(btn, isTab and 0.16 or nil)
+    if isTab then
+        if NEW then CCS.AddMutedCarbon(btn, 1) end   -- over the flat fill, under the sheen
+        btn:HookScript("OnEnter", function(self) self:SetAlpha(1) end)
+        btn:HookScript("OnLeave", function(self) self:SetAlpha(self._ccsSelected and 1 or 0.75) end)
+    end
     -- Every custom button funnels through here, so register its label for
     -- font restyling in the same place.
     registerButtonFont(btn)
@@ -166,7 +186,7 @@ end
 -- Brighten a border on hover (reads the resting colour so green survives).
 local function addBorderHighlight(widget, border, r, g, b)
     if not widget or not border then return end
-    r, g, b = r or 0.8, g or 0.8, b or 0.8
+    r, g, b = r or CCS.EDGE_HOVER, g or CCS.EDGE_HOVER, b or CCS.EDGE_HOVER
 
     widget:HookScript("OnEnter", function()
         if border._ccsHover then return end
@@ -205,8 +225,8 @@ local function stripCheckBorder(cb)
     if not cb._ccsBorder then
         local border = CreateFrame("Frame", nil, cb, "BackdropTemplate")
         border:SetAllPoints()
-        border:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
-        border:SetBackdropBorderColor(0.35, 0.35, 0.35, 1)
+        border:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+        border:SetBackdropBorderColor(CCS.EDGE_REST, CCS.EDGE_REST, CCS.EDGE_REST, 1)
         border:SetFrameLevel(cb:GetFrameLevel() + 1)
         cb._ccsBorder = border
         addBorderHighlight(cb, border)
@@ -217,8 +237,8 @@ CCS._stripCheckBorder = stripCheckBorder
 local function setAdvancedCbBorder(cb, isAdvanced)
     if not cb or not cb._ccsBorder then return end
     local b = cb._ccsBorder
-    local r, g, bl = 0.35, 0.35, 0.35
-    if isAdvanced then r, g, bl = 0.35, 0.55, 0.35 end
+    local r, g, bl = CCS.EDGE_REST, CCS.EDGE_REST, CCS.EDGE_REST
+    if isAdvanced then r, g, bl = 0.30, 0.60, 0.30 end
     if b._ccsHover then
         -- Rows are pooled: if this one is rebound while the mouse is over it,
         -- update the colour OnLeave will restore, or it would repaint the
@@ -363,6 +383,23 @@ local function decorateSoundName(name)
     return tag .. pretty
 end
 
+-- For the chips and the picker: a clean name (no "CCS:" tag) and the group tint.
+CCS._rmIcon = RM_ICON_INDEX
+function CCS.SoundLabel(value)
+    if not value then return "none" end
+    if CCS.FILE_SOUND_LABELS[value] then return CCS.FILE_SOUND_LABELS[value] end
+    local bare = CCS.BareSoundName(value) or CCS.StripColor(value)
+    local idx  = RM_ICON_INDEX[bare:lower()]
+    if idx then return prettifyKey(bare) .. RAID_ICON_TEX:format(idx) end
+    return prettifyKey(bare)
+end
+function CCS.SoundRGB(value)
+    local bare = value and (CCS.BareSoundName(value) or value)
+    local g    = bare and CCS.SOUND_GROUP_OF[bare:lower()]
+    if not g then return 0.78, 0.78, 0.78 end
+    return colorRGB(g.color)
+end
+
 local cachedSoundItems    = nil
 local _warnItemsCache     = {}
 local _countdownItemsCache = {}
@@ -482,7 +519,8 @@ end
 
 
 
-local ROW_HEIGHT = 22
+local ROW_HEIGHT = NEW and 26 or 24
+local CONTROL_H  = 20   -- every button and dropdown; leaves a 4px gap between rows
 -- Alternating row background. An ability and all its sub-rows (stack, remove,
 -- UnitID) share one stripe; the next ability gets the other.
 -- Only the odd stripe is tinted; the even one matches the base background (no
@@ -497,8 +535,9 @@ local function setZebra(r, idx)
         r.zebraL:Hide(); r.zebraR:Hide()
     end
 end
-CCS.ROW_HEIGHT = ROW_HEIGHT  -- custom_auras.lua sizes its button to match
-local DROPDOWN_HEIGHT       = 23  -- dropdown height, independent of ROW_HEIGHT
+CCS.ROW_HEIGHT = ROW_HEIGHT  -- custom_auras.lua sizes its row to match
+CCS.CONTROL_H  = CONTROL_H
+local DROPDOWN_HEIGHT       = CONTROL_H
 local WARN_DROPDOWN_FONT_SIZE = 11  -- warning dropdown font size
 local COUNTDOWN_DROPDOWN_FONT_SIZE   = 13  -- countdown dropdown font size
 local SECTION_HEADER_H   = 32
@@ -516,18 +555,25 @@ local function bossPortrait(encounterID)
     end
     return _bossPortraits[encounterID]
 end
-local HEADER_BAR_H = 62  -- height of the column header bar (Warning Sound / Countdown Timer)
-local BULK_BOX_H   = 38  -- height of the All Warnings / All Countdowns boxes
-local TOP_BLOCK_H  = 66  -- top black block: addon name, output row, volume row, buttons
+local BANNER_H     = 58  -- new look: raid banner, with the column titles below it
+local HEADER_BAR_H = NEW and (BANNER_H + 21) or 68  -- search row, then the All Warnings / All Countdowns row
+local TOP_BLOCK_H  = NEW and 37 or 72  -- top carbon block: title row, then the output / season / module row
+-- Spacing: PAD from the block's sides, GAP between related controls.
+local PAD          = 10
+local GAP          = 4
+local LABEL_W      = NEW and 96 or 76  -- label column shared by Sound output and All Warnings
+-- EDGE: how far panels, dividers and rows run past the 6px content inset, so
+-- they meet the window's 1px outline.
+local EDGE       = 5
 -- INDENT: where content starts, after the arrow gutter.
-local ARROW_X    = 14   -- centre of the arrow column, from the row's left edge
-local INDENT     = 28
+local ARROW_X    = 14 + EDGE   -- centre of the arrow column, from the row's left edge
+local INDENT     = 28 + EDGE
 -- Ability rows indent this much past their boss header.
 local ROW_INDENT = 10
 -- Clickable area starts left of the arrow so it's clickable + highlighted.
-local HDR_LEFT     = ARROW_X - 8                    -- boss header frame edge
+local HDR_LEFT     = NEW and 0 or ARROW_X - 8       -- boss header frame edge
 local ROW_LBL_LEFT = ARROW_X + ROW_INDENT - 8       -- ability lblFrame edge
-local CHECKBOX_SIZE    = 18
+local CHECKBOX_SIZE    = 16
 local WARN_DROPDOWN_W       = 110   -- warn dropdown width
 local COUNTDOWN_DROPDOWN_W       = 60    -- countdown dropdown width
 local ARROW_PATH = CCS.MEDIA_DIR
@@ -560,7 +606,7 @@ function CCS.AddShadow(frame, size, alpha)
     frame._shadow = s
     return s
 end
-local LEFT_PANEL_FRACTION  = 0.58  -- wider left panel; right cell padding tightened to suit
+local LEFT_PANEL_FRACTION  = NEW and 0.68 or 0.58  -- wider left panel; right cell padding tightened to suit
 
 -- Column offsets
 local RIGHT_CELL_PAD      = 12
@@ -604,6 +650,11 @@ local RAID_COLORS = {
     ["Onyxia's Lair"]       = "|cffd8603a",
 }
 
+-- Boss names whose color in the data differs from their raid's, by bossKey.
+local BOSS_COLORS = {
+    kithix = RAID_COLORS["The Unbinding of Kith'ix"],
+}
+
 local RAID_ICONS = {
     -- 12.0.x
     ["March on Quel'Danas"] = 7454100,
@@ -617,7 +668,7 @@ local RAID_ICONS = {
     ["The Unbinding of Kith'ix"] = 8214194,
     -- 12.2.0
     ["The Worldcore"]       = 8572861,   -- placeholder (journal button art)
-    ["The Gearhold"]        = 8428228,   -- placeholder (journal button art)
+    ["The Gearhold"]        = 8428176,   -- placeholder (journal button art)
 }
 
 ------------------------------------------------------------
@@ -638,6 +689,8 @@ local function getScalarID(pid)
     end
     return pid
 end
+
+CCS._scalarSpellID = getScalarID
 
 -- {label, id} pairs for tooltip lines.
 local function getPrivateIDLines(pid)
@@ -672,6 +725,17 @@ local function acquireRow(scrollChild, idx)
     local leftCell  = CreateFrame("Frame", nil, scrollChild)
     local rightCell = CreateFrame("Frame", nil, scrollChild)
 
+    -- New look: the tickboxes, dropdowns and Test buttons live on hidden frames.
+    -- They still run the row; the chips (newlook.lua) show and press them.
+    local ctlL, ctlR = leftCell, rightCell
+    if NEW then
+        ctlL = CreateFrame("Frame", nil, leftCell);  ctlL:SetAllPoints(); ctlL:Hide()
+        ctlR = CreateFrame("Frame", nil, rightCell); ctlR:SetAllPoints(); ctlR:Hide()
+    end
+    -- The warning tickbox and dropdown stay visible unless chips replace them.
+    local plainWarn = NEW and not CCS.SOUND_CHIPS
+    local warnHost  = plainWarn and leftCell or ctlL
+
     -- Zebra background, one per cell, on the lowest layer so content draws over
     -- it. Colour is set per rebind by the ability's stripe index.
     local zebraL = leftCell:CreateTexture(nil, "BACKGROUND", nil, -8)
@@ -682,38 +746,36 @@ local function acquireRow(scrollChild, idx)
     -- Test button (label set later per module).
     local function makeTestBtn(parent, tooltipText)
         local btn = CreateFrame("Button", nil, parent)
-        btn:SetSize(TEST_BTN_W, ROW_HEIGHT)
+        btn:SetSize(TEST_BTN_W, CONTROL_H)
         local bg = btn:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints(); bg:SetColorTexture(0.06, 0.06, 0.06, 0.95)
-        local border = CreateFrame("Frame", nil, btn, "BackdropTemplate")
-        border:SetAllPoints()
-        border:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
-        border:SetBackdropBorderColor(0.25, 0.25, 0.25, 1)
+        CCS.AddSheen(btn, 0.09)
+        CCS.StyleControl(btn)
         local fs = makeFontString(btn, "OVERLAY", "GameFontNormalSmall")
         fs:SetAllPoints(); fs:SetJustifyH("CENTER"); fs:SetJustifyV("MIDDLE")
         fs:SetText("|cffaaaaaa Test|r")
-        local hl = btn:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.08)
         btn:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
             GameTooltip:SetText(tooltipText, 1, 1, 1, 1, true)
             GameTooltip:Show()
         end)
         btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        addBorderHighlight(btn, border)
         return btn
     end
 
-    local raidTestBtn  = makeTestBtn(leftCell,
-        "Tests the sound as it will play in a mythic raid encounter.\nShift-click for heroic.")
+    local raidTestBtn  = makeTestBtn(ctlL,
+        CCS.IsForever and "Tests the sound as it will sound when you get this debuff."
+        or "Tests the sound as it will play in a mythic raid encounter.\nShift-click for heroic.")
     raidTestBtn:SetPoint("RIGHT", leftCell, "RIGHT", -8, 0)
-    local mplusTestBtn = makeTestBtn(leftCell,
+    local mplusTestBtn = makeTestBtn(ctlL,
         "Tests the sound as it will sound when you get this debuff.")
     mplusTestBtn:SetPoint("RIGHT", leftCell, "RIGHT", -8, 0)
 
     -- warnDD sits left of the test button area so layout is stable when the button hides.
-    local warnDD = CCS_CreateDropdown(leftCell, WARN_DROPDOWN_W, DROPDOWN_HEIGHT, WARN_DROPDOWN_FONT_SIZE)
-    warnDD:SetPoint("RIGHT", raidTestBtn, "LEFT", -4, 0)
+    local warnDD = CCS_CreateDropdown(warnHost, plainWarn and CCS.WARN_W - CHECKBOX_SIZE - 4 or WARN_DROPDOWN_W,
+        DROPDOWN_HEIGHT, WARN_DROPDOWN_FONT_SIZE)
+    if plainWarn then warnDD:SetPoint("LEFT", leftCell, "LEFT", CCS.WARN_X + CHECKBOX_SIZE + 4, 0)
+    else              warnDD:SetPoint("RIGHT", raidTestBtn, "LEFT", -4, 0) end
     warnDD._widePreview = true
 
     -- Unit dropdown for the expand's info line, custom auras only. Hidden except
@@ -731,14 +793,15 @@ local function acquireRow(scrollChild, idx)
         infoDD:SetItems(items)
     end
 
-    local warnCB = CreateFrame("CheckButton", nil, leftCell, "UICheckButtonTemplate")
+    local warnCB = CreateFrame("CheckButton", nil, warnHost, "UICheckButtonTemplate")
     warnCB:SetSize(CHECKBOX_SIZE, CHECKBOX_SIZE)
     warnCB:SetPoint("RIGHT", warnDD, "LEFT", -4, 0)
     stripCheckBorder(warnCB)
 
-    local warnNoLbl = makeFontString(leftCell, "ARTWORK", "GameFontNormalSmall")
+    local warnNoLbl = makeFontString(warnHost, "ARTWORK", "GameFontNormalSmall")
     warnNoLbl:SetText("|cff555555No default|r")
-    warnNoLbl:SetPoint("RIGHT", raidTestBtn, "LEFT", -4, 0)
+    if plainWarn then warnNoLbl:SetPoint("LEFT", warnCB, "RIGHT", 6, 0)
+    else              warnNoLbl:SetPoint("RIGHT", raidTestBtn, "LEFT", -4, 0) end
 
     local icon = leftCell:CreateTexture(nil, "ARTWORK")
     icon:SetSize(18, 18)
@@ -746,7 +809,11 @@ local function acquireRow(scrollChild, idx)
 
     local lblFrame = CreateFrame("Button", nil, leftCell)
     lblFrame:SetPoint("LEFT",  leftCell, "LEFT", ROW_LBL_LEFT, 0)
-    lblFrame:SetPoint("RIGHT", warnCB,   "LEFT", -6, 0)
+    local function anchorLblRight()
+        if NEW then lblFrame:SetPoint("RIGHT", leftCell, "LEFT", CCS.WARN_X - 26, 0)
+        else        lblFrame:SetPoint("RIGHT", warnCB,   "LEFT", -6, 0) end
+    end
+    anchorLblRight()
     lblFrame:SetHeight(ROW_HEIGHT)
     lblFrame:RegisterForClicks("LeftButtonUp")
     local lbl = makeFontString(lblFrame, "ARTWORK", "GameFontNormal")
@@ -754,8 +821,6 @@ local function acquireRow(scrollChild, idx)
     lbl:SetPoint("LEFT",  lblFrame, "LEFT", (INDENT + ROW_INDENT + 22) - ROW_LBL_LEFT, 0)
     lbl:SetPoint("RIGHT", lblFrame, "RIGHT", 0, 0)
     lbl:SetJustifyH("LEFT"); lbl:SetJustifyV("MIDDLE")
-    local lblHL = lblFrame:CreateTexture(nil, "HIGHLIGHT")
-    lblHL:SetAllPoints(); lblHL:SetColorTexture(1, 1, 1, 0.05)
     -- Expand arrow for the per-trigger sub-rows, in the gutter left of the
     -- spell icon so it lines up with the boss header arrows.
     local chevron = lblFrame:CreateTexture(nil, "ARTWORK")
@@ -765,53 +830,51 @@ local function acquireRow(scrollChild, idx)
     chevron:Hide()
 
     -- Raid right-cell controls
-    local hLbl = makeFontString(rightCell, "ARTWORK", "GameFontNormalSmall")
-    hLbl:SetText("|cffaaaaaa HC:|r")
-    local hCB = CreateFrame("CheckButton", nil, rightCell, "UICheckButtonTemplate")
+    local hLbl = makeFontString(ctlR, "ARTWORK", "GameFontNormalSmall")
+    hLbl:SetText(CCS.IsForever and "|cffaaaaaa CD:|r" or "|cffaaaaaa HC:|r")
+    local hCB = CreateFrame("CheckButton", nil, ctlR, "UICheckButtonTemplate")
     hCB:SetSize(CHECKBOX_SIZE, CHECKBOX_SIZE); stripCheckBorder(hCB)
-    local hDD = CCS_CreateDropdown(rightCell, COUNTDOWN_DROPDOWN_W, DROPDOWN_HEIGHT, COUNTDOWN_DROPDOWN_FONT_SIZE)
+    local hDD = CCS_CreateDropdown(ctlR, COUNTDOWN_DROPDOWN_W, DROPDOWN_HEIGHT, COUNTDOWN_DROPDOWN_FONT_SIZE)
     hDD._popupWidth = 130
-    local hNoLbl = makeFontString(rightCell, "ARTWORK", "GameFontNormalSmall")
+    local hNoLbl = makeFontString(ctlR, "ARTWORK", "GameFontNormalSmall")
     hNoLbl:SetText("|cff555555No default|r")
-    local hValLbl = makeFontString(rightCell, "ARTWORK", "GameFontNormalSmall")
+    local hValLbl = makeFontString(ctlR, "ARTWORK", "GameFontNormalSmall")
 
-    local mLbl = makeFontString(rightCell, "ARTWORK", "GameFontNormalSmall")
+    local mLbl = makeFontString(ctlR, "ARTWORK", "GameFontNormalSmall")
     mLbl:SetText("|cffaaaaaa M:|r")
-    local mCB = CreateFrame("CheckButton", nil, rightCell, "UICheckButtonTemplate")
+    local mCB = CreateFrame("CheckButton", nil, ctlR, "UICheckButtonTemplate")
     mCB:SetSize(CHECKBOX_SIZE, CHECKBOX_SIZE); stripCheckBorder(mCB)
-    local mDD = CCS_CreateDropdown(rightCell, COUNTDOWN_DROPDOWN_W, DROPDOWN_HEIGHT, COUNTDOWN_DROPDOWN_FONT_SIZE)
+    local mDD = CCS_CreateDropdown(ctlR, COUNTDOWN_DROPDOWN_W, DROPDOWN_HEIGHT, COUNTDOWN_DROPDOWN_FONT_SIZE)
     mDD._popupWidth = 130
-    local mNoLbl = makeFontString(rightCell, "ARTWORK", "GameFontNormalSmall")
+    local mNoLbl = makeFontString(ctlR, "ARTWORK", "GameFontNormalSmall")
     mNoLbl:SetText("|cff555555No default|r")
-    local mValLbl = makeFontString(rightCell, "ARTWORK", "GameFontNormalSmall")
+    local mValLbl = makeFontString(ctlR, "ARTWORK", "GameFontNormalSmall")
 
     -- M+ right-cell controls
-    local cdCB = CreateFrame("CheckButton", nil, rightCell, "UICheckButtonTemplate")
+    local cdCB = CreateFrame("CheckButton", nil, ctlR, "UICheckButtonTemplate")
     cdCB:SetSize(CHECKBOX_SIZE, CHECKBOX_SIZE); stripCheckBorder(cdCB)
-    local cdDD = CCS_CreateDropdown(rightCell, COUNTDOWN_DROPDOWN_W, DROPDOWN_HEIGHT, COUNTDOWN_DROPDOWN_FONT_SIZE)
+    local cdDD = CCS_CreateDropdown(ctlR, COUNTDOWN_DROPDOWN_W, DROPDOWN_HEIGHT, COUNTDOWN_DROPDOWN_FONT_SIZE)
     cdDD._popupWidth = 130
-    local cdNoLbl = makeFontString(rightCell, "ARTWORK", "GameFontNormalSmall")
+    local cdNoLbl = makeFontString(ctlR, "ARTWORK", "GameFontNormalSmall")
     cdNoLbl:SetText("|cff555555No default|r")
-    local cdValLbl = makeFontString(rightCell, "ARTWORK", "GameFontNormalSmall")
+    local cdValLbl = makeFontString(ctlR, "ARTWORK", "GameFontNormalSmall")
 
     -- "Set Default" button: resets this spell's ticks, warn sound and timers.
     -- Only shown when the spell carries a custom warn or countdown override.
     local resetBtn = CreateFrame("Button", nil, rightCell)
-    resetBtn:SetSize(80, ROW_HEIGHT)
+    resetBtn:SetSize(NEW and 62 or 80, CONTROL_H)
     local resetBg = resetBtn:CreateTexture(nil, "BACKGROUND")
     resetBg:SetAllPoints(); resetBg:SetColorTexture(0.06, 0.06, 0.06, 0.95)
-    local resetBorder = CreateFrame("Frame", nil, resetBtn, "BackdropTemplate")
-    resetBorder:SetAllPoints()
-    resetBorder:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
-    resetBorder:SetBackdropBorderColor(0.25, 0.25, 0.25, 1)
+    CCS.AddSheen(resetBtn, 0.09)
+    CCS.StyleControl(resetBtn)
     local resetFs = makeFontString(resetBtn, "OVERLAY", "GameFontNormalSmall")
     resetFs:SetAllPoints(); resetFs:SetJustifyH("CENTER"); resetFs:SetJustifyV("MIDDLE")
     resetFs:SetText("|cffaaaaaaSet Default|r")
-    local resetHl = resetBtn:CreateTexture(nil, "HIGHLIGHT")
-    resetHl:SetAllPoints(); resetHl:SetColorTexture(1, 1, 1, 0.08)
-    resetBtn:SetPoint("RIGHT", rightCell, "RIGHT", -RIGHT_CELL_PAD, 0)
-    addBorderHighlight(resetBtn, resetBorder)
+    resetBtn:SetPoint("RIGHT", rightCell, "RIGHT", -(RIGHT_CELL_PAD + EDGE), 0)
     resetBtn:Hide()
+    if NEW then
+        addTooltip(resetBtn, "Reset", "Puts this ability's sound and timers back to the defaults.")
+    end
 
     -- Row state
     local r = {
@@ -847,10 +910,15 @@ local function acquireRow(scrollChild, idx)
         -- A user-added aura is removed from here instead. Sub-rows of one keep
         -- the normal Set Default, since removal belongs on the parent row.
         if a._custom then
-            resetFs:SetText("|cffff5555Remove Aura|r")
+            resetFs:SetText(NEW and "|cffff5555Remove|r" or "|cffff5555Remove Aura|r")
+            if NEW then resetBtn._ccsTipTitle, resetBtn._ccsTipBody = "Remove Aura", "Removes this spell from the list." end
             resetBtn:Show()
         else
-            resetFs:SetText("|cffaaaaaaSet Default|r")
+            resetFs:SetText(NEW and "|cffaaaaaaReset|r" or "|cffaaaaaaSet Default|r")
+            if NEW then
+                resetBtn._ccsTipTitle = "Reset"
+                resetBtn._ccsTipBody  = "Puts this ability's sound and timers back to the defaults."
+            end
             resetBtn:SetShown(hasOverride(a))
         end
     end
@@ -865,11 +933,12 @@ local function acquireRow(scrollChild, idx)
             hasSound = r._cdDefaultCD ~= nil or CCS.IsCDEnabled(a.key, "M")
         else
             hasSound = r._hDefaultCD ~= nil or r._mDefaultCD ~= nil
-                    or CCS.IsCDEnabled(a.key, "H") or CCS.IsCDEnabled(a.key, "M")
+                    or CCS.IsCDEnabled(a.key, "H") or (not CCS.IsForever and CCS.IsCDEnabled(a.key, "M"))
         end
         local show = hasWarn or hasSound
         raidTestBtn:SetShown(show and not r._isMplus)
         mplusTestBtn:SetShown(show and r._isMplus)
+        if r.syncChips then r.syncChips() end
     end
     local function refreshWarnDD()
         local a = r._ability; if not a then return end
@@ -912,7 +981,8 @@ local function acquireRow(scrollChild, idx)
     end
     local function refreshMDD()
         local a = r._ability
-        if not a or a._event then mLbl:Hide();  mCB:Hide(); mDD:Hide(); mNoLbl:Hide(); mValLbl:Hide(); return end
+        -- WoW: Forever has one difficulty, which uses the Heroic controls.
+        if not a or a._event or CCS.IsForever then mLbl:Hide();  mCB:Hide(); mDD:Hide(); mNoLbl:Hide(); mValLbl:Hide(); return end
         local ctOn = CCS.GetCustomTimerOverride()
         local cbOn = mCB:GetChecked()
         local activeKey = r._mOver or r._mDefaultCD
@@ -971,8 +1041,13 @@ local function acquireRow(scrollChild, idx)
     -- Wire tooltips
     addTooltip(warnDD,  "Warning Sound",          "Choose which sound plays when this aura is applied.")
     addTooltip(warnCB,  "Warning Sound",          "Play a sound when this ability's aura is applied to you.")
-    addTooltip(hCB,     "Heroic Countdown",       "Play a countdown sound on Heroic difficulty.")
-    addTooltip(hDD,     "Heroic Countdown Timer", "Choose the countdown timer for Heroic difficulty.")
+    if CCS.IsForever then
+        addTooltip(hCB, "Countdown",       "Play a countdown sound when this aura is applied.")
+        addTooltip(hDD, "Countdown Timer", "Choose the countdown timer in seconds.")
+    else
+        addTooltip(hCB, "Heroic Countdown",       "Play a countdown sound on Heroic difficulty.")
+        addTooltip(hDD, "Heroic Countdown Timer", "Choose the countdown timer for Heroic difficulty.")
+    end
     addTooltip(mCB,     "Mythic Countdown",       "Play a countdown sound on Mythic difficulty.")
     addTooltip(mDD,     "Mythic Countdown Timer", "Choose the countdown timer for Mythic difficulty.")
     addTooltip(cdCB,    "Countdown",              "Play a countdown sound when this aura is applied.")
@@ -1022,7 +1097,7 @@ local function acquireRow(scrollChild, idx)
     end)
 
     -- Test button clicks — wired here so r is in scope
-    raidTestBtn:SetScript("OnClick",  function() local a = r._ability; if a then testAbility(a, IsShiftKeyDown() and "H" or "M") end end)
+    raidTestBtn:SetScript("OnClick",  function() local a = r._ability; if a then testAbility(a, (CCS.IsForever or IsShiftKeyDown()) and "H" or "M") end end)
     mplusTestBtn:SetScript("OnClick", function() local a = r._ability; if a then testAbility(a, "M") end end)
 
     -- If a tick change on an advanced ability makes it no longer visible
@@ -1051,6 +1126,7 @@ local function acquireRow(scrollChild, idx)
         if changedTick and CCS._refreshBulkUnderlines then
             CCS._refreshBulkUnderlines()
         end
+        if CCS._refreshCounts then CCS._refreshCounts() end
         -- A chosen sound keeps a row visible just as a tick does, so this has
         -- to run for any change, not only tick changes. Clearing an override
         -- via Set Default is exactly the case that would otherwise be missed.
@@ -1065,6 +1141,10 @@ local function acquireRow(scrollChild, idx)
         end
     end
 
+    -- The chips let you pick a sound while it is off, which also turns it on.
+    -- (The old dropdowns are greyed out while off, so this never applies there.)
+    local function picked(v, default) return NEW and (v ~= "__default__" or default ~= nil) end
+
     warnCB:SetScript("OnClick", function(self)
         withCombatGuard(function()
             local a = r._ability; if not a then return end
@@ -1076,7 +1156,8 @@ local function acquireRow(scrollChild, idx)
         withCombatGuard(function()
             local a = r._ability; if not a then return end
             CCS.SetWarnOverride(a.key, v ~= "__default__" and v or nil)
-            afterChange(a, false)
+            if picked(v, warnDD._defaultSound) then CCS.SetWarnEnabled(a.key, true) end
+            afterChange(a, NEW)
         end)
     end)
     hCB:SetScript("OnClick", function(self)
@@ -1091,7 +1172,8 @@ local function acquireRow(scrollChild, idx)
             local a = r._ability; if not a then return end
             r._hOver = v ~= "__default__" and v or nil
             CCS.SetCountdownOverride(a.key, "H", r._hOver)
-            afterChange(a, false)
+            if picked(v, r._hDefaultCD) then CCS.SetCDEnabled(a.key, "H", true) end
+            afterChange(a, NEW)
         end)
     end)
     mCB:SetScript("OnClick", function(self)
@@ -1106,7 +1188,8 @@ local function acquireRow(scrollChild, idx)
             local a = r._ability; if not a then return end
             r._mOver = v ~= "__default__" and v or nil
             CCS.SetCountdownOverride(a.key, "M", r._mOver)
-            afterChange(a, false)
+            if picked(v, r._mDefaultCD) then CCS.SetCDEnabled(a.key, "M", true) end
+            afterChange(a, NEW)
         end)
     end)
     cdCB:SetScript("OnClick", function(self)
@@ -1121,7 +1204,8 @@ local function acquireRow(scrollChild, idx)
             local a = r._ability; if not a then return end
             r._cdOver = v ~= "__default__" and v or nil
             CCS.SetCountdownOverride(a.key, "M", r._cdOver)
-            afterChange(a, false)
+            if picked(v, r._cdDefaultCD) then CCS.SetCDEnabled(a.key, "M", true) end
+            afterChange(a, NEW)
         end)
     end)
 
@@ -1195,7 +1279,8 @@ local function acquireRow(scrollChild, idx)
             lbl:SetText("|cff808080UnitID:|r")
             lbl:SetJustifyH("RIGHT")
             infoDD:ClearAllPoints()
-            infoDD:SetPoint("RIGHT", raidTestBtn, "LEFT", -4, 0)
+            if NEW then infoDD:SetPoint("LEFT", leftCell, "LEFT", CCS.WARN_X + (plainWarn and CHECKBOX_SIZE + 4 or 0), 0)
+            else        infoDD:SetPoint("RIGHT", raidTestBtn, "LEFT", -4, 0) end
             lblFrame:SetPoint("RIGHT", infoDD, "LEFT", -6, 0)
             infoDD:SetValue(ability.unit or "player")
             local ib, iid, iu = ability._customBoss, ability._customID, ability._customUnit
@@ -1203,13 +1288,15 @@ local function acquireRow(scrollChild, idx)
                 CCS.SetCustomAuraUnit(ib, iid, iu, v)
             end)
             infoDD:Show()
+            resetBtn:Hide()
+            if r.syncChips then r.syncChips() end
             r._deferTest = false
             return
         else
             infoDD:Hide()
             lbl:SetJustifyH("LEFT")
             -- Restore lblFrame's normal right edge (re-anchored for UnitID lines).
-            lblFrame:SetPoint("RIGHT", warnCB, "LEFT", -6, 0)
+            anchorLblRight()
         end
 
         -- Arrow marks a row that can open into per-trigger sub-rows.
@@ -1229,6 +1316,7 @@ local function acquireRow(scrollChild, idx)
         r._warnNoDefault = (defaultWarn == nil)
         r._warnCtrl.abilityKey = ability.key
         warnDD:SetItems(buildWarnItems(defaultWarn, ability.suggest))
+        warnDD._suggestN     = ability.suggest and #ability.suggest or 0
         warnDD._defaultWarn  = defaultWarn
         warnDD._defaultSound = defaultWarn
         warnDD._abilityKey   = ability.key
@@ -1400,6 +1488,8 @@ local function acquireRow(scrollChild, idx)
         end,
     }
 
+    if NEW then CCS.AttachChips(r, shortCountdownLabel) end
+
     _pool.rows[idx] = r
     return r
 end
@@ -1427,7 +1517,8 @@ local function acquireHeader(scrollChild, idx)
         local hl = frame:CreateTexture(nil, "HIGHLIGHT")
         hl:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 2)
         hl:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -4, 3)
-        hl:SetColorTexture(1, 1, 1, 0.08)
+        hl:SetColorTexture(1, 1, 1, CCS.HOVER_WASH)
+        if NEW then hl:ClearAllPoints(); hl:SetAllPoints() end
         frame:EnableMouse(true)
 
         -- Headers are pooled, so the scripts and per-entry data are set once
@@ -1484,8 +1575,7 @@ end
 local function acquireRaidBg(scrollChild, idx)
     if not _pool.raidBgs[idx] then
         local bg  = CreateFrame("Frame", nil, scrollChild)
-        local tex = bg:CreateTexture(nil, "BACKGROUND")
-        tex:SetAllPoints(); tex:SetColorTexture(0.078, 0.078, 0.078, 1)
+        if NEW then CCS.AddPlainHeader(bg) else CCS.AddCarbon(bg) end
         local lbl = makeFontString(bg, "OVERLAY", "GameFontNormalLarge")
         lbl:SetPoint("CENTER"); lbl:SetJustifyH("CENTER")
         bg._lbl = lbl
@@ -1632,6 +1722,16 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
 
     local divider = acquireDivider(scrollChild)
 
+    -- The banner already names a single raid, so skip its header in the list.
+    local bannered = false
+    if NEW then
+        bannered = true
+        for _, entry in ipairs(CCS_Spells) do
+            if entry.raid ~= CCS_Spells[1].raid then bannered = false; break end
+        end
+        if bannered then y = 0 end
+    end
+
     local filtering = searchQuery ~= ""
     local function abilityMatches(ability)
         return (ability.label or ""):lower():find(searchQuery, 1, true) ~= nil
@@ -1659,7 +1759,7 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
 
         local justRaidHdr = false
 
-        if entry.raid and entry.raid ~= lastRaid then
+        if entry.raid and entry.raid ~= lastRaid and not bannered then
             lastRaid     = entry.raid
             justRaidHdr  = true
             if y < -8 then y = y - 8 end
@@ -1698,7 +1798,7 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
             y = y - 8
         end
 
-        if not justRaidHdr and y < -8 then
+        if not NEW and not justRaidHdr and y < -8 then
             sepIdx = sepIdx + 1
             local sep = acquireSep(scrollChild, sepIdx)
             sep:SetColorTexture(0.25, 0.25, 0.25, 0.6)
@@ -1715,7 +1815,7 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
         hdr:ClearAllPoints()
         hdr:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", HDR_LEFT, y)
         -- stop the highlight and click area at the middle divider
-        hdr:SetSize(math.max(1, leftW - HDR_LEFT), SECTION_HEADER_H)
+        hdr:SetSize(NEW and totalWidth or math.max(1, leftW - HDR_LEFT), SECTION_HEADER_H)
 
         local bossKey = entry.bossKey
         local hasAdvanced = false
@@ -1727,6 +1827,10 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
         if bossKey then hasAdvanced = true end
         local showAll = not bossKey or CCS.GetShowAllBoss(bossKey)
 
+        local bossColor = entry.bossKey and BOSS_COLORS[entry.bossKey]
+        if bossColor and entry.section then
+            entry.section = bossColor .. CCS.StripColor(entry.section) .. "|r"
+        end
         local sectionText = entry.section or entry.boss
         if entry._color and sectionText then
             sectionText = entry._color .. sectionText .. "|r"
@@ -1781,6 +1885,13 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
                 " non-default abilities.\nRight-click to open the dungeon journal."
         else
             hdr._ccsTipBody = "Right-click to open the dungeon journal."
+        end
+
+        if NEW then
+            CCS.StyleBossHeader(hdr, colorRGB(entry._color
+                or (entry.section and entry.section:match("(|c%x%x%x%x%x%x%x%x)"))
+                or RAID_COLORS[entry.raid] or "|cffcccccc"))
+            y = y - 2
         end
 
         hdr:Show(); y = y - SECTION_HEADER_H
@@ -1902,7 +2013,7 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
     divider:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", leftW, topY)
     local visibleH = scrollChild:GetParent() and scrollChild:GetParent():GetHeight() or 0
     divider:SetHeight(math.max(contentH, visibleH) - math.abs(topY))
-    divider:Show()
+    divider:SetShown(not NEW)
 
     -- Content height is now final, so refresh the thumb. The deferred call
     -- catches the settled scroll range a frame later.
@@ -1927,13 +2038,14 @@ local function makeMiniSlider(parent, opts)
     s:SetSize(opts.width or 110, opts.height or 18)
     s:SetBackdrop({ bgFile = "Interface/Buttons/WHITE8X8", edgeFile = "Interface/Buttons/WHITE8X8", edgeSize = 1 })
     s:SetBackdropColor(0.05, 0.05, 0.05, 1)
-    s:SetBackdropBorderColor(0.3, 0.3, 0.3, 1)
+    s:SetBackdropBorderColor(CCS.EDGE_REST, CCS.EDGE_REST, CCS.EDGE_REST, 1)
     s:EnableMouse(true)
 
     local thumb = CreateFrame("Frame", nil, s, "BackdropTemplate")
     thumb:SetBackdrop({ bgFile = "Interface/Buttons/WHITE8X8", edgeFile = "Interface/Buttons/WHITE8X8", edgeSize = 1 })
     thumb:SetBackdropColor(0.22, 0.22, 0.22, 1)
     thumb:SetBackdropBorderColor(0.45, 0.45, 0.45, 1)
+    CCS.AddSheen(thumb, 0.09, 1)
     thumb:EnableMouse(false)
     local text = makeFontString(thumb, "OVERLAY", "GameFontHighlightSmall")
     text:SetPoint("CENTER", thumb, "CENTER", 0, 0)
@@ -1992,7 +2104,7 @@ local function makeMiniSlider(parent, opts)
         thumb:SetBackdropColor(0.22, 0.22, 0.22, a)
         thumb:SetBackdropBorderColor(0.45, 0.45, 0.45, a)
         text:SetAlpha(a)
-        s:SetBackdropBorderColor(0.3, 0.3, 0.3, locked and 0.5 or 1)
+        s:SetBackdropBorderColor(CCS.EDGE_REST, CCS.EDGE_REST, CCS.EDGE_REST, locked and 0.5 or 1)
     end
 
     refresh()
@@ -2008,12 +2120,16 @@ local function BuildCCSOptions(panel, isStandalone)
     topBlock:SetPoint("TOPLEFT",  panel, "TOPLEFT",   6, -6)
     topBlock:SetPoint("TOPRIGHT", panel, "TOPRIGHT", isStandalone and -6 or -36, -6)
     topBlock:SetHeight(TOP_BLOCK_H)
-    local topBlockBg = topBlock:CreateTexture(nil, "BACKGROUND")
-    topBlockBg:SetAllPoints()
-    topBlockBg:SetColorTexture(0.078, 0.078, 0.078, 1)
+    CCS.AddCarbon(topBlock, EDGE, EDGE, EDGE, 0)
+
+    -- New look: everything that isn't used all the time sits in a Settings panel.
+    local settings = NEW and CCS.CreateSettingsPanel(panel, 424, 232) or nil
+    CCS._settingsPanel = settings
+    local toolHost = settings or topBlock
+    local SET_X    = 14   -- content inset inside that panel
 
     local title = makeFontString(topBlock, "ARTWORK", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 16, -8)
+    title:SetPoint("LEFT", topBlock, "TOPLEFT", PAD, -14)
     title:SetText(CATEGORY_NAME)
 
     local version = C_AddOns.GetAddOnMetadata(addonName, "Version") or ""
@@ -2022,17 +2138,17 @@ local function BuildCCSOptions(panel, isStandalone)
     versionText:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 6, 1)
     versionText:SetText(version)
 
-    local loadDefaultsBtn = CreateFrame("Button", nil, topBlock, "UIPanelButtonTemplate")
+    local loadDefaultsBtn = CreateFrame("Button", nil, toolHost, "UIPanelButtonTemplate")
     loadDefaultsBtn:SetSize(70, 20)
-    loadDefaultsBtn:SetPoint("RIGHT", topBlock, "TOPRIGHT", -42, -14)
+    loadDefaultsBtn:SetPoint("RIGHT", topBlock, "TOPRIGHT", -38, -14)
     loadDefaultsBtn:SetText("Defaults")
     stripButtonBorder(loadDefaultsBtn)
     addTooltip(loadDefaultsBtn, "Load Default Configuration",
         "Resets all settings on your current profile back to the default settings.")
 
-    local profilesBtn = CreateFrame("Button", nil, topBlock, "UIPanelButtonTemplate")
+    local profilesBtn = CreateFrame("Button", nil, toolHost, "UIPanelButtonTemplate")
     profilesBtn:SetSize(60, 20)
-    profilesBtn:SetPoint("RIGHT", loadDefaultsBtn, "LEFT", -6, 0)
+    profilesBtn:SetPoint("RIGHT", loadDefaultsBtn, "LEFT", -GAP, 0)
     profilesBtn:SetText("Profiles")
     stripButtonBorder(profilesBtn)
     addTooltip(profilesBtn, "Profiles", "Open the profile manager.")
@@ -2041,17 +2157,24 @@ local function BuildCCSOptions(panel, isStandalone)
         CCS.ToggleProfiles()
     end)
 
-    local helpBtn = CreateFrame("Button", nil, topBlock, "UIPanelButtonTemplate")
+    local helpBtn = CreateFrame("Button", nil, toolHost, "UIPanelButtonTemplate")
     helpBtn:SetSize(50, 20)
-    helpBtn:SetPoint("RIGHT", profilesBtn, "LEFT", -6, 0)
+    helpBtn:SetPoint("RIGHT", profilesBtn, "LEFT", -GAP, 0)
     helpBtn:SetText("Help")
     stripButtonBorder(helpBtn)
     addTooltip(helpBtn, "Help", "How this addon works.")
 
+    if NEW then
+        helpBtn:ClearAllPoints();         helpBtn:SetPoint("LEFT", settings, "TOPLEFT", SET_X, -210)
+        profilesBtn:ClearAllPoints();     profilesBtn:SetPoint("LEFT", helpBtn, "RIGHT", GAP, 0)
+        loadDefaultsBtn:ClearAllPoints(); loadDefaultsBtn:SetPoint("LEFT", profilesBtn, "RIGHT", GAP, 0)
+    end
+
     -- Confirm dialog (for Defaults button)
-    local confirmDialog = CreateFrame("Frame", nil, topBlock, "BackdropTemplate")
+    local confirmDialog = CreateFrame("Frame", nil, toolHost, "BackdropTemplate")
     confirmDialog:SetSize(260, 70)
-    confirmDialog:SetPoint("TOPRIGHT", topBlock, "TOPRIGHT", -12, -36)
+    if NEW then confirmDialog:SetPoint("TOPLEFT", helpBtn, "BOTTOMLEFT", 0, -6)
+    else        confirmDialog:SetPoint("TOPRIGHT", topBlock, "TOPRIGHT", -12, -36) end
     confirmDialog:SetFrameStrata("HIGH")
     confirmDialog:SetFrameLevel(150)
     confirmDialog:SetBackdrop({
@@ -2072,11 +2195,13 @@ local function BuildCCSOptions(panel, isStandalone)
     yesBtn:SetSize(60, 20)
     yesBtn:SetPoint("BOTTOMLEFT", confirmDialog, "BOTTOMLEFT", 14, 8)
     yesBtn:SetText("Yes")
+    stripButtonBorder(yesBtn)
 
     local noBtn = CreateFrame("Button", nil, confirmDialog, "UIPanelButtonTemplate")
     noBtn:SetSize(60, 20)
     noBtn:SetPoint("BOTTOMRIGHT", confirmDialog, "BOTTOMRIGHT", -14, 8)
     noBtn:SetText("No")
+    stripButtonBorder(noBtn)
     noBtn:SetScript("OnClick", function() confirmDialog:Hide() end)
 
     loadDefaultsBtn:SetScript("OnClick", function()
@@ -2128,26 +2253,27 @@ local function BuildCCSOptions(panel, isStandalone)
         "It plays a sound when a debuff is applied on your character, and can also play a spoken countdown as the effect is about to expire.",
         " ",
         "|cffFFD100Left side and Right side|r",
-        "|cff80d0ffWarning|r (left): plays the sound in the dropdown box when the debuff is applied to you.",
+        "|cff80d0ffWarning|r (left): plays the chosen sound when the debuff is applied to you.",
         "|cff80d0ffCountdown|r (right): plays a spoken timer as it runs out.",
-        "Tick either, both, or neither. They don't depend on each other. Click the |cffccccccTest|r button to preview what sounds will play in a Mythic encounter.",
-        " ",
-        "|cffFFD100Module: Raid vs Mythic+|r",
-        "Use the |cffccccccModule|r buttons to switch between raid and Mythic+ data. In raid, abilities have separate countdown boxes for Heroic (HC) and Mythic (M) difficulty, since debuff durations sometimes differ.",
-        " ",
+        NEW and "Tick a warning to turn it on, and choose its sound in the dropdown. Click a countdown to turn it on or off. They don't depend on each other. Hover an ability and click the speaker to hear what will play" .. (CCS.IsForever and "." or " in a Mythic encounter.")
+            or "Tick either, both, or neither. They don't depend on each other. Click the |cffccccccTest|r button to preview what sounds will play" .. (CCS.IsForever and "." or " in a Mythic encounter."),
+        " " .. (CCS.IsForever and "" or "\n|cffFFD100Module: Raid vs Mythic+|r\n" ..
+        (NEW and "Use the |cffccccccRaid|r and |cffccccccMythic+|r buttons" or "Use the |cffccccccModule|r buttons") .. " to switch between raid and Mythic+ data. In raid, abilities have separate countdown boxes for Heroic (HC) and Mythic (M) difficulty, since debuff durations sometimes differ.\n "),
         "|cffFFD100The Boss Ability List|r",
-        "Most bosses already come with some defaults. You just need to enable them by ticking the boxes, and you can pick a different sound in the dropdown next to each one.",
+        "Most bosses already come with some defaults. " .. (NEW and "You just need to turn them on, and you can pick a different sound for each one."
+            or "You just need to enable them by ticking the boxes, and you can pick a different sound in the dropdown next to each one."),
         "Extra abilities that don't have default sounds are hidden to keep the list clean. |cff80d0ffClick a boss name|r to show or hide them. ",
         " ",
         "|cffFFD100Profiles|r",
-        "Use |cffccccccProfiles|r to keep different setups (e.g. one per character or per role). You can also export a profile as a string to share it with someone else. |cffccccccDefaults|r resets your current profile back to the built-in settings.",
+        (NEW and "These are under |cffccccccSettings|r. " or "") .. "Use |cffccccccProfiles|r to keep different setups (e.g. one per character or per role). You can also export a profile as a string to share it with someone else. |cffccccccDefaults|r resets your current profile back to the built-in settings.",
         " ",
         "|cffFFD100Advanced|r",
-        "|cff80d0ffManual Timers|r lets you override a countdown's duration if a timer is ever wrong, and add countdowns to abilities that don't have a default one.",
+        "|cff80d0ffManual Timers|r" .. (NEW and " (in Settings)" or "") .. " lets you override a countdown's duration if a timer is ever wrong, and add countdowns to abilities that don't have a default one.",
         " ",
         "|cffFFD100Tips|r",
         "|cff80d0ffRight-click a boss name|r to open the Dungeon Journal to that boss.",
-        "|cff80d0ffAll Warnings / All Countdowns|r flip every visible ability at once, so you can silence or enable a whole section quickly.",
+        NEW and "|cff80d0ffAll on / All off|r flip every visible ability at once. |cff80d0ffSettings|r can do just the warnings or just the countdowns."
+            or "|cff80d0ffAll Warnings / All Countdowns|r flip every visible ability at once, so you can silence or enable a whole section quickly.",
         "|cff80d0ffSearch|r filters the list by ability name, including ones hidden under a collapsed boss.",
         "|cff80d0ffSound output|r sets which audio channel these sounds use, so you can control their volume from WoW's own audio panel.",
         " ",
@@ -2225,38 +2351,38 @@ local function BuildCCSOptions(panel, isStandalone)
     end
     CCS._maybeShowDisclaimer = maybeShowDisclaimer
 
-    -- Bulk action group boxes
+    -- Invisible container for a label and its controls
     local function makeGroupBox(parent, anchor, anchorPt, xOff, yOff, selfPt)
-        local box = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-        box:SetBackdrop({ bgFile="Interface\\Buttons\\WHITE8x8", edgeFile="Interface\\Buttons\\WHITE8x8", edgeSize=1 })
-        box:SetBackdropColor(0, 0, 0, 0)
-        box:SetBackdropBorderColor(0.4, 0.4, 0.4, 0.8)
+        local box = CreateFrame("Frame", nil, parent)
         box:SetPoint(selfPt or "TOPLEFT", anchor, anchorPt, xOff, yOff)
         return box
     end
 
 
-    local moduleBox = makeGroupBox(topBlock, topBlock, "BOTTOMRIGHT", -6, 6, "BOTTOMRIGHT")
-    moduleBox:SetSize(170, 24)  -- initial size, overridden by OnShow
+    local moduleBox = makeGroupBox(topBlock, topBlock, "BOTTOMRIGHT", -PAD, 12, "BOTTOMRIGHT")
+    moduleBox:SetSize(170, CONTROL_H)  -- initial size, overridden by OnShow
     local moduleLbl = makeFontString(moduleBox, "ARTWORK", "GameFontNormalSmall")
-    moduleLbl:SetText("|cffcccccc Module|r")
-    moduleLbl:SetPoint("TOPLEFT", moduleBox, "TOPLEFT", 14, -7)
+    moduleLbl:SetText("|cffccccccModule|r")
+    moduleLbl:SetPoint("LEFT", moduleBox, "LEFT", 0, 0)
+    moduleLbl:SetShown(not NEW)
     local raidBtn = CreateFrame("Button", nil, moduleBox, "UIPanelButtonTemplate")
-    raidBtn:SetSize(50, 20); raidBtn:SetPoint("LEFT", moduleLbl, "RIGHT", 8, 0)
+    raidBtn:SetSize(50, 20)
+    if NEW then raidBtn:SetPoint("LEFT", moduleBox, "LEFT", 0, 0)
+    else        raidBtn:SetPoint("LEFT", moduleLbl, "RIGHT", 8, 0) end
     raidBtn:SetText("Raid"); stripButtonBorder(raidBtn)
     addTooltip(raidBtn, "Raid Module", "Switch to raid spell data.")
     local mplusBtn = CreateFrame("Button", nil, moduleBox, "UIPanelButtonTemplate")
-    mplusBtn:SetSize(60, 20); mplusBtn:SetPoint("LEFT", raidBtn, "RIGHT", 2, 0)
+    mplusBtn:SetSize(60, 20); mplusBtn:SetPoint("LEFT", raidBtn, "RIGHT", GAP, 0)
     mplusBtn:SetText("Mythic+"); stripButtonBorder(mplusBtn)
     addTooltip(mplusBtn, "Mythic+ Module", "Switch to Mythic+ spell data.")
     -- auto-size module buttons and box; re-runs when the font changes
     local function sizeModuleBox()
-        local lblW   = moduleLbl:GetStringWidth()
+        local lead   = NEW and 0 or moduleLbl:GetStringWidth() + 8
         local raidW  = raidBtn:GetFontString()  and raidBtn:GetFontString():GetStringWidth()  + 16 or 50
         local mplusW = mplusBtn:GetFontString() and mplusBtn:GetFontString():GetStringWidth() + 16 or 60
         raidBtn:SetWidth(raidW); mplusBtn:SetWidth(mplusW)
         -- box is anchored BOTTOMRIGHT, so growing the width extends it leftward
-        moduleBox:SetSize(14 + lblW + 8 + raidW + 2 + mplusW + 4, 24)
+        moduleBox:SetSize(lead + raidW + GAP + mplusW, CONTROL_H)
     end
     moduleBox:SetScript("OnShow", function()
         sizeModuleBox()
@@ -2273,16 +2399,18 @@ local function BuildCCSOptions(panel, isStandalone)
     -- Season selector, to the left of the Module buttons. Chooses which season's
     -- raid + dungeon data the list shows. Registration always covers every
     -- season, so switching here only changes the view, never what plays.
-    local seasonBox = makeGroupBox(topBlock, moduleBox, "LEFT", -8, 0, "RIGHT")
-    seasonBox:SetSize(150, 24)
+    local seasonBox = makeGroupBox(topBlock, moduleBox, "LEFT", -20, 0, "RIGHT")
+    seasonBox:SetSize(110, CONTROL_H)
     local seasonLbl = makeFontString(seasonBox, "ARTWORK", "GameFontNormalSmall")
     seasonLbl:SetText("|cffccccccSeason|r")
-    seasonLbl:SetPoint("LEFT", seasonBox, "LEFT", 14, 0)
+    seasonLbl:SetPoint("LEFT", seasonBox, "LEFT", 0, 0)
 
     local seasonDD = CCS_CreateDropdown(seasonBox, 60, 20, 11)
     seasonDD._noGreen  = true
     seasonDD._noScroll = true
-    seasonDD:SetPoint("LEFT", seasonLbl, "RIGHT", 6, 0)
+    seasonLbl:SetShown(not NEW)
+    if NEW then seasonDD:SetPoint("LEFT", seasonBox, "LEFT", 0, 0)
+    else        seasonDD:SetPoint("LEFT", seasonLbl, "RIGHT", 8, 0) end
     local seasonItems = {}
     for _, s in ipairs(CCS.SEASON_ORDER) do
         seasonItems[#seasonItems + 1] = { label = (s == "F") and "Forever" or s, value = s }
@@ -2300,8 +2428,8 @@ local function BuildCCSOptions(panel, isStandalone)
 
     -- size the season box to its contents; anchored RIGHT so it grows left
     local function sizeSeasonBox()
-        local lblW = seasonLbl:GetStringWidth() or 40
-        seasonBox:SetSize(14 + lblW + 6 + 60 + 10, 24)
+        local lead = NEW and 0 or (seasonLbl:GetStringWidth() or 40) + 8
+        seasonBox:SetSize(lead + 60, CONTROL_H)
     end
     seasonBox:SetScript("OnShow", function()
         sizeSeasonBox()
@@ -2313,13 +2441,14 @@ local function BuildCCSOptions(panel, isStandalone)
     if CCS.IsForever then seasonBox:Hide() end
 
     -- Output channel dropdown (below the title) + scale slider (next to title).
-    local settingsBox = CreateFrame("Frame", nil, topBlock)
+    local settingsBox = CreateFrame("Frame", nil, toolHost)
     -- Anchor to the frame, not the title fontstring. On a cold-font login the
     -- title has no measured height yet, so a BOTTOMLEFT anchor leaves this row
     -- unpositioned until a relayout (/reload or a scale change). A fixed frame
     -- anchor positions it at build time regardless of font state.
-    settingsBox:SetPoint("TOPLEFT", topBlock, "TOPLEFT", 16, -20)
-    settingsBox:SetSize(410, 46)   -- two rows: output controls, then volume
+    if NEW then settingsBox:SetPoint("LEFT", settings, "TOPLEFT", SET_X, -50)
+    else        settingsBox:SetPoint("TOPLEFT", topBlock, "TOPLEFT", PAD, -40) end
+    settingsBox:SetSize(410, CONTROL_H)
 
     local chanLbl = makeFontString(settingsBox, "ARTWORK", "GameFontNormalSmall")
     chanLbl:SetText("|cffccccccSound output|r")
@@ -2335,20 +2464,20 @@ local function BuildCCSOptions(panel, isStandalone)
     local chanDD = CCS_CreateDropdown(settingsBox, 90, 20, 11)
     chanDD._noGreen  = true
     chanDD._noScroll = true
-    chanDD:SetPoint("LEFT", chanLbl, "RIGHT", 6, 0)
+    chanDD:SetPoint("LEFT", settingsBox, "LEFT", LABEL_W, 0)
     chanDD:SetItems(CHANNEL_ITEMS)
     chanDD:SetValue(CCS.GetChannel())
     -- Live control of the chosen channel: an ON/OFF toggle and a volume slider,
     -- both driving WoW's own sound CVars so they mirror the audio panel.
     local _suppressCVarRefresh = false  -- our own SetCVar fires CVAR_UPDATE; ignore it
 
-    local chanToggle = CreateFrame("Button", nil, settingsBox, "BackdropTemplate")
+    local chanToggle = CreateFrame("Button", nil, settingsBox)
     chanToggle:SetSize(34, 20)
-    chanToggle:SetPoint("LEFT", chanDD, "RIGHT", 2, 0)
-    chanToggle:SetBackdrop({ edgeFile = "Interface/Buttons/WHITE8X8", edgeSize = 1 })
-    chanToggle:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)  -- set live in refreshChanStatus
+    chanToggle:SetPoint("LEFT", chanDD, "RIGHT", GAP, 0)
+    CCS.StyleControl(chanToggle)   -- border set live in refreshChanStatus
     local toggleBg = chanToggle:CreateTexture(nil, "BACKGROUND")
     toggleBg:SetAllPoints(); toggleBg:SetColorTexture(0.06, 0.06, 0.06, 0.95)
+    CCS.AddSheen(chanToggle, 0.09, 1)
     local toggleFs = makeFontString(chanToggle, "OVERLAY", "GameFontNormalSmall")
     toggleFs:SetAllPoints(); toggleFs:SetJustifyH("CENTER"); toggleFs:SetJustifyV("MIDDLE")
 
@@ -2358,11 +2487,7 @@ local function BuildCCSOptions(panel, isStandalone)
         local enabled, pct = CCS.GetChannelStatus(CCS.GetChannel())
         toggleFs:SetText(enabled and "|cff66cc66ON|r" or "|cffcc6666OFF|r")
         -- Border matches the dropdown's when on, desaturated/dim when off.
-        if enabled then
-            chanToggle:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
-        else
-            chanToggle:SetBackdropBorderColor(0.22, 0.22, 0.22, 1)
-        end
+        CCS.SetEdgeColor(chanToggle, enabled and CCS.EDGE_REST or CCS.EDGE_DIM)
         if volSlider then
             volSlider:SyncValue()
             -- Greyed and non-interactive while the channel is off.
@@ -2391,17 +2516,16 @@ local function BuildCCSOptions(panel, isStandalone)
     addTooltip(chanToggle, "Channel on/off",
         "Toggle this output channel's sound. Uses WoW's own audio setting.")
 
-    -- Volume on its own line below. The percentage sits to the slider's left,
-    -- and the slider's right edge lines up with where the ON toggle ends above.
+    -- Volume follows the ON toggle on the same row, percentage last.
     volPct = makeFontString(settingsBox, "ARTWORK", "GameFontNormalSmall")
-    volPct:SetPoint("BOTTOMLEFT", settingsBox, "BOTTOMLEFT", 0, 2)
+    volPct:SetTextColor(0.8, 0.8, 0.8)
     volPct:SetJustifyH("LEFT")
     volPct:SetWidth(34)
 
     volSlider = makeMiniSlider(settingsBox, {
         width = 110, height = 12, min = 0, max = 1, step = 0.05, thumbW = 40,
         get    = function() local _, p = CCS.GetChannelStatus(CCS.GetChannel()); return p / 100 end,
-        format = function() return "" end,   -- % shown to the left, not in the thumb
+        format = function() return "" end,   -- % shown beside it, not in the thumb
         onChange = function(v)
             _suppressCVarRefresh = true
             CCS.SetChannelVolume(CCS.GetChannel(), v)
@@ -2410,9 +2534,8 @@ local function BuildCCSOptions(panel, isStandalone)
         end,
     })
     volSlider:ClearAllPoints()
-    volSlider:SetPoint("LEFT", volPct, "RIGHT", 4, 0)
-    volSlider:SetPoint("RIGHT", chanToggle, "RIGHT", 0, 0)  -- align with ON's right edge
-    volSlider:SetPoint("BOTTOM", settingsBox, "BOTTOM", 0, 0)
+    volSlider:SetPoint("LEFT", chanToggle, "RIGHT", 8, 0)
+    volPct:SetPoint("LEFT", volSlider, "RIGHT", 8, 0)
     addTooltip(volSlider, "Channel volume",
         "This changes the value of your active WoW audio channel.")
     refreshChanStatus()
@@ -2436,13 +2559,13 @@ local function BuildCCSOptions(panel, isStandalone)
 
     local scaleSlider
     if isStandalone then
-        local scaleLbl = makeFontString(topBlock, "ARTWORK", "GameFontNormalSmall")
+        local scaleLbl = makeFontString(toolHost, "ARTWORK", "GameFontNormalSmall")
         scaleLbl:SetText("|cffccccccScale|r")
         -- Right-oriented up top, tucked just left of Help so it reads as window
         -- chrome and isn't confused with the sound-volume slider below.
 
-        scaleSlider = makeMiniSlider(topBlock, {
-            width = 120, thumbW = 46, min = 0.75, max = 2.0, step = 0.05,
+        scaleSlider = makeMiniSlider(toolHost, {
+            width = 120, height = CONTROL_H, thumbW = 46, min = 0.75, max = 2.0, step = 0.05,
             get    = function() return CCS.GetScale() end,
             format = function(v) return ("%d%%"):format(math.floor(v * 100 + 0.5)) end,
             -- Preview while dragging; apply the actual scale only on release,
@@ -2454,8 +2577,13 @@ local function BuildCCSOptions(panel, isStandalone)
                 if CCS._applyProfilesScale then CCS._applyProfilesScale(v) end
             end,
         })
-        scaleSlider:SetPoint("RIGHT", helpBtn, "LEFT", -10, 0)
-        scaleLbl:SetPoint("RIGHT", scaleSlider, "LEFT", -6, 0)
+        if NEW then
+            scaleLbl:SetPoint("LEFT", settings, "TOPLEFT", SET_X, -78)
+            scaleSlider:SetPoint("LEFT", settings, "TOPLEFT", SET_X + LABEL_W, -78)
+        else
+            scaleSlider:SetPoint("RIGHT", helpBtn, "LEFT", -12, 0)
+            scaleLbl:SetPoint("RIGHT", scaleSlider, "LEFT", -8, 0)
+        end
         addTooltip(scaleSlider, "Window scale", "Resize the whole window.")
     end
 
@@ -2468,9 +2596,8 @@ local function BuildCCSOptions(panel, isStandalone)
 
     local function refreshModuleBtns()
         local m = CCS.GetModule()
-        local activeC,  inactiveC  = 0.28, 0.10
-        setButtonBg(raidBtn,  m == "raid"  and activeC or inactiveC, m == "raid"  and activeC or inactiveC, m == "raid"  and activeC or inactiveC)
-        setButtonBg(mplusBtn, m == "mplus" and activeC or inactiveC, m == "mplus" and activeC or inactiveC, m == "mplus" and activeC or inactiveC)
+        CCS.SetSelected(raidBtn,  m == "raid",  false, unpack(CCS.ACCENT))
+        CCS.SetSelected(mplusBtn, m == "mplus", false, unpack(CCS.ACCENT))
     end
     refreshModuleBtns()
     moduleBox:SetShown(CCS.MPLUS_ENABLED)
@@ -2479,8 +2606,8 @@ local function BuildCCSOptions(panel, isStandalone)
     local topDivider = panel:CreateTexture(nil, "ARTWORK")
     topDivider:SetColorTexture(0.35, 0.35, 0.35, 0.8)
     topDivider:SetHeight(1)
-    topDivider:SetPoint("TOPLEFT",  topBlock, "BOTTOMLEFT",  0, 0)
-    topDivider:SetPoint("TOPRIGHT", topBlock, "BOTTOMRIGHT", 0, 0)
+    topDivider:SetPoint("TOPLEFT",  topBlock, "BOTTOMLEFT",  -EDGE, 0)
+    topDivider:SetPoint("TOPRIGHT", topBlock, "BOTTOMRIGHT",  EDGE, 0)
 
     -- Column header bar
     local headerBar = CreateFrame("Frame", nil, panel)
@@ -2488,11 +2615,40 @@ local function BuildCCSOptions(panel, isStandalone)
     headerBar:SetPoint("TOPLEFT",  topBlock, "BOTTOMLEFT",  0, 0)
     headerBar:SetPoint("TOPRIGHT", topBlock, "BOTTOMRIGHT", 0, 0)
 
+    -- New look: the Settings button, and the banner in place of the tools below.
+    local settingsBtn, banner, allOnBtn, allOffBtn
+    local bulkHost = settings or headerBar
+    if NEW then
+        settingsBtn = CreateFrame("Button", nil, topBlock, "UIPanelButtonTemplate")
+        settingsBtn:SetSize(72, CONTROL_H)
+        settingsBtn:SetPoint("RIGHT", topBlock, "TOPRIGHT", -38, -14)
+        settingsBtn:SetText("Settings"); stripButtonBorder(settingsBtn)
+        addTooltip(settingsBtn, "Settings", "Sound output, volume, scale, manual timers, profiles and help.")
+        settings:SetPoint("TOPRIGHT", settingsBtn, "BOTTOMRIGHT", 0, -4)
+        settings.AddLine(-122); settings.AddLine(-190)
+        settingsBtn:SetScript("OnClick", function() settings:SetShown(not settings:IsShown()) end)
+        settings:HookScript("OnHide", function() confirmDialog:Hide() end)
+        helpBtn:HookScript("OnClick",     function() settings:Hide() end)
+        profilesBtn:HookScript("OnClick", function() settings:Hide() end)
+
+        banner = CCS.CreateBanner(headerBar, EDGE, BANNER_H)
+        allOffBtn = CreateFrame("Button", nil, banner, "UIPanelButtonTemplate")
+        allOffBtn:SetSize(66, CONTROL_H)
+        allOffBtn:SetPoint("BOTTOMRIGHT", banner, "BOTTOMRIGHT", -15, 8)
+        allOffBtn:SetText("All off"); stripButtonBorder(allOffBtn)
+        addTooltip(allOffBtn, "All off", "Turn off every warning and countdown shown here.")
+        allOnBtn = CreateFrame("Button", nil, banner, "UIPanelButtonTemplate")
+        allOnBtn:SetSize(66, CONTROL_H)
+        allOnBtn:SetPoint("RIGHT", allOffBtn, "LEFT", -GAP, 0)
+        allOnBtn:SetText("All on"); stripButtonBorder(allOnBtn)
+        addTooltip(allOnBtn, "All on", "Turn on the default or user-set warnings and countdowns for every ability shown here.")
+    end
+
     -- Global "Manual Timers (Advanced)" checkbox
-    local durationOverrideCB = CreateFrame("CheckButton", nil, headerBar, "UICheckButtonTemplate")
+    local durationOverrideCB = CreateFrame("CheckButton", nil, bulkHost, "UICheckButtonTemplate")
     durationOverrideCB:SetSize(16, 16)
     stripCheckBorder(durationOverrideCB)
-    local durationOverrideLbl = makeFontString(headerBar, "ARTWORK", "GameFontNormalSmall")
+    local durationOverrideLbl = makeFontString(bulkHost, "ARTWORK", "GameFontNormalSmall")
     durationOverrideLbl:SetText("|cffaaaaaa Manual Timers (Advanced)|r")
     durationOverrideLbl:SetPoint("LEFT", durationOverrideCB, "RIGHT", 2, 0)
     addTooltip(durationOverrideCB, "Manual Timers (Advanced)",
@@ -2502,8 +2658,21 @@ local function BuildCCSOptions(panel, isStandalone)
 
     -- Search box (filters the ability list live). Lives in the header bar on
     -- the same baseline as Manual Timers, left side, ~30% width.
-    local searchBox = CreateFrame("EditBox", nil, headerBar, "SearchBoxTemplate")
-    searchBox:SetHeight(18)
+    local searchBox = CreateFrame("EditBox", nil, NEW and topBlock or headerBar, "SearchBoxTemplate")
+    searchBox:SetHeight(CONTROL_H)
+    -- Its background sits one level below it, which must still clear the carbon.
+    if NEW then searchBox:SetFrameLevel(topBlock:GetFrameLevel() + 3) end
+    -- Flat box in place of the template's art. The template insets its text and
+    -- icon from the art's left edge, 5px outside the frame, so match that.
+    for _, k in ipairs({ "Left", "Middle", "Right" }) do
+        if searchBox[k] then searchBox[k]:Hide() end
+    end
+    local searchBg = CreateFrame("Frame", nil, searchBox, "BackdropTemplate")
+    searchBg:SetPoint("TOPLEFT", -5, 0); searchBg:SetPoint("BOTTOMRIGHT", 0, 0)
+    searchBg:SetFrameLevel(math.max(0, searchBox:GetFrameLevel() - 1))
+    searchBg:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    searchBg:SetBackdropColor(0.05, 0.05, 0.05, 1)
+    searchBg:SetBackdropBorderColor(CCS.EDGE_REST, CCS.EDGE_REST, CCS.EDGE_REST, 1)
     if searchBox.Instructions then searchBox.Instructions:SetText("Search abilities...") end
     CCS._searchBox = searchBox
     local _searchTimer
@@ -2520,41 +2689,25 @@ local function BuildCCSOptions(panel, isStandalone)
     end)
 
     -- Bulk action boxes inside headerBar
-    local warnBox = makeGroupBox(headerBar, headerBar, "BOTTOMLEFT", 0, 0, "BOTTOMLEFT")
-    warnBox:SetBackdropBorderColor(0, 0, 0, 0)
-    warnBox:SetSize(140, BULK_BOX_H)
+    local warnBox = makeGroupBox(bulkHost, bulkHost, "BOTTOMLEFT", 0, 0, "BOTTOMLEFT")
+    warnBox:SetSize(200, CONTROL_H)
     local warnBoxLbl = makeFontString(warnBox, "ARTWORK", "GameFontNormalSmall")
-    warnBoxLbl:SetText("|cffcccccc All Warnings|r")
-    warnBoxLbl:SetPoint("TOP", warnBox, "TOP", 0, -4)
-    warnBoxLbl:SetJustifyH("CENTER")
+    warnBoxLbl:SetText("|cffccccccAll Warnings|r")
+    warnBoxLbl:SetPoint("LEFT", warnBox, "LEFT", 0, 0)
     local enableWarnBtn = CreateFrame("Button", nil, warnBox, "UIPanelButtonTemplate")
-    enableWarnBtn:SetSize(68, 18); enableWarnBtn:SetPoint("BOTTOMLEFT", warnBox, "BOTTOMLEFT", 4, 4)
+    enableWarnBtn:SetSize(54, CONTROL_H); enableWarnBtn:SetPoint("LEFT", warnBox, "LEFT", LABEL_W, 0)
     enableWarnBtn:SetText("Enable"); stripButtonBorder(enableWarnBtn)
     addTooltip(enableWarnBtn, "Enable", "Turn on the default or user-set warning sounds for every ability.")
-    local enableWarnULine = enableWarnBtn:CreateTexture(nil, "OVERLAY")
-    enableWarnULine:SetColorTexture(0.8, 0.8, 0.8, 1)
-    enableWarnULine:SetHeight(1)
-    enableWarnULine:SetPoint("BOTTOMLEFT",  enableWarnBtn, "BOTTOMLEFT",  4, 1)
-    enableWarnULine:SetPoint("BOTTOMRIGHT", enableWarnBtn, "BOTTOMRIGHT", -4, 1)
-    enableWarnULine:Hide()
 
     local disableWarnBtn = CreateFrame("Button", nil, warnBox, "UIPanelButtonTemplate")
-    disableWarnBtn:SetSize(68, 18); disableWarnBtn:SetPoint("BOTTOMRIGHT", warnBox, "BOTTOMRIGHT", -4, 4)
+    disableWarnBtn:SetSize(54, CONTROL_H); disableWarnBtn:SetPoint("LEFT", enableWarnBtn, "RIGHT", GAP, 0)
     disableWarnBtn:SetText("Disable"); stripButtonBorder(disableWarnBtn)
     addTooltip(disableWarnBtn, "Disable", "Turn off all warning sounds for every ability.")
-    local disableWarnULine = disableWarnBtn:CreateTexture(nil, "OVERLAY")
-    disableWarnULine:SetColorTexture(0.8, 0.8, 0.8, 1)
-    disableWarnULine:SetHeight(1)
-    disableWarnULine:SetPoint("BOTTOMLEFT",  disableWarnBtn, "BOTTOMLEFT",  4, 1)
-    disableWarnULine:SetPoint("BOTTOMRIGHT", disableWarnBtn, "BOTTOMRIGHT", -4, 1)
-    disableWarnULine:Hide()
     local function sizeWarnBox()
-        local lblW = warnBoxLbl:GetStringWidth()
         local enW  = enableWarnBtn:GetFontString() and enableWarnBtn:GetFontString():GetStringWidth() + 16 or 68
         local disW = disableWarnBtn:GetFontString() and disableWarnBtn:GetFontString():GetStringWidth() + 16 or 68
         enableWarnBtn:SetWidth(enW); disableWarnBtn:SetWidth(disW)
-        local w = math.max(enW + disW + 8, lblW + 16)
-        warnBox:SetSize(w, BULK_BOX_H)
+        warnBox:SetSize(LABEL_W + enW + GAP + disW, CONTROL_H)
     end
     warnBox:SetScript("OnShow", function()
         sizeWarnBox()
@@ -2562,41 +2715,27 @@ local function BuildCCSOptions(panel, isStandalone)
     end)
     CCS._sizeWarnBox = sizeWarnBox
 
-    local cdBox = makeGroupBox(headerBar, headerBar, "BOTTOMRIGHT", 0, 0, "BOTTOMRIGHT")
-    cdBox:SetBackdropBorderColor(0, 0, 0, 0)
-    cdBox:SetSize(140, BULK_BOX_H)
+    local cdBox = makeGroupBox(bulkHost, bulkHost, "BOTTOMRIGHT", 0, 0, "BOTTOMRIGHT")
+    cdBox:SetSize(214, CONTROL_H)
     local cdBoxLbl = makeFontString(cdBox, "ARTWORK", "GameFontNormalSmall")
-    cdBoxLbl:SetText("|cffcccccc All Countdowns|r")
-    cdBoxLbl:SetPoint("TOP", cdBox, "TOP", 0, -4)
-    cdBoxLbl:SetJustifyH("CENTER")
+    cdBoxLbl:SetText("|cffccccccAll Countdowns|r")
+    cdBoxLbl:SetPoint("LEFT", cdBox, "LEFT", 0, 0)
     local enableCDBtn = CreateFrame("Button", nil, cdBox, "UIPanelButtonTemplate")
-    enableCDBtn:SetSize(68, 18); enableCDBtn:SetPoint("BOTTOMLEFT", cdBox, "BOTTOMLEFT", 4, 4)
+    enableCDBtn:SetSize(54, CONTROL_H); enableCDBtn:SetPoint("LEFT", cdBoxLbl, "RIGHT", 12, 0)
+    if NEW then enableCDBtn:ClearAllPoints(); enableCDBtn:SetPoint("LEFT", cdBox, "LEFT", LABEL_W, 0) end
     enableCDBtn:SetText("Enable"); stripButtonBorder(enableCDBtn)
     addTooltip(enableCDBtn, "Enable", "Turn on the default or user-set countdown sounds for every ability.")
-    local enableCDULine = enableCDBtn:CreateTexture(nil, "OVERLAY")
-    enableCDULine:SetColorTexture(0.8, 0.8, 0.8, 1)
-    enableCDULine:SetHeight(1)
-    enableCDULine:SetPoint("BOTTOMLEFT",  enableCDBtn, "BOTTOMLEFT",  4, 1)
-    enableCDULine:SetPoint("BOTTOMRIGHT", enableCDBtn, "BOTTOMRIGHT", -4, 1)
-    enableCDULine:Hide()
 
     local disableCDBtn = CreateFrame("Button", nil, cdBox, "UIPanelButtonTemplate")
-    disableCDBtn:SetSize(68, 18); disableCDBtn:SetPoint("BOTTOMRIGHT", cdBox, "BOTTOMRIGHT", -4, 4)
+    disableCDBtn:SetSize(54, CONTROL_H); disableCDBtn:SetPoint("LEFT", enableCDBtn, "RIGHT", GAP, 0)
     disableCDBtn:SetText("Disable"); stripButtonBorder(disableCDBtn)
     addTooltip(disableCDBtn, "Disable", "Turn off all countdown sounds.")
-    local disableCDULine = disableCDBtn:CreateTexture(nil, "OVERLAY")
-    disableCDULine:SetColorTexture(0.8, 0.8, 0.8, 1)
-    disableCDULine:SetHeight(1)
-    disableCDULine:SetPoint("BOTTOMLEFT",  disableCDBtn, "BOTTOMLEFT",  4, 1)
-    disableCDULine:SetPoint("BOTTOMRIGHT", disableCDBtn, "BOTTOMRIGHT", -4, 1)
-    disableCDULine:Hide()
     local function sizeCdBox()
         local lblW = cdBoxLbl:GetStringWidth()
         local enW  = enableCDBtn:GetFontString() and enableCDBtn:GetFontString():GetStringWidth() + 16 or 68
         local disW = disableCDBtn:GetFontString() and disableCDBtn:GetFontString():GetStringWidth() + 16 or 68
         enableCDBtn:SetWidth(enW); disableCDBtn:SetWidth(disW)
-        local w = math.max(enW + disW + 8, lblW + 16)
-        cdBox:SetSize(w, BULK_BOX_H)
+        cdBox:SetSize(lblW + 12 + enW + GAP + disW, CONTROL_H)
     end
     cdBox:SetScript("OnShow", function()
         sizeCdBox()
@@ -2605,33 +2744,34 @@ local function BuildCCSOptions(panel, isStandalone)
     CCS._sizeCdBox = sizeCdBox
 
     -- Dungeon tab strip (M+ only)
-    local TAB_H   = 28
+    local TAB_H   = CCS.SHOW_COUNTS and 36 or 28
+    local TAB_TEXT_Y = CCS.SHOW_COUNTS and 7 or 0   -- leaves room for the count below the name
     local TAB_PAD = 4
-    local TAB_GAP = 2
+    local TAB_GAP = GAP
     local tabStrip = CreateFrame("Frame", nil, panel, "BackdropTemplate")
     tabStrip:SetSize(110, TAB_PAD + ((#CCS.MplusDungeons + 1) * (TAB_H + TAB_GAP)) - TAB_GAP + TAB_PAD)
-    tabStrip:SetPoint("TOPLEFT", headerBar, "TOPRIGHT", 4, 0)
+    tabStrip:SetPoint("TOPLEFT", headerBar, "TOPRIGHT", 6 + GAP, 0)   -- 6 = window inset
     tabStrip:SetBackdrop({ edgeFile="Interface\\Buttons\\WHITE8x8", edgeSize=1 })
-    tabStrip:SetBackdropBorderColor(0.35, 0.35, 0.35, 0.8)
-    local tabBg = tabStrip:CreateTexture(nil, "BACKGROUND")
-    tabBg:SetAllPoints(); tabBg:SetColorTexture(0.078, 0.078, 0.078, 1)
+    tabStrip:SetBackdropBorderColor(0.015, 0.015, 0.015, 1)
+    if NEW then CCS.AddPlainHeader(tabStrip) else CCS.AddCarbon(tabStrip) end
 
     local tabButtons = {}
 
     -- "All" tab at the top
-    local TAB_ICON = 24   -- dungeon icon size in the tab strip (tabs are TAB_H tall)
+    local TAB_ICON = CCS.SHOW_COUNTS and 26 or 24   -- dungeon icon size in the tab strip (tabs are TAB_H tall)
 
     local allTab = CreateFrame("Button", nil, tabStrip, "UIPanelButtonTemplate")
     allTab:SetHeight(TAB_H)
     allTab:SetPoint("TOPLEFT",  tabStrip, "TOPLEFT",  4,  -TAB_PAD)
     allTab:SetPoint("TOPRIGHT", tabStrip, "TOPRIGHT", -4, -TAB_PAD)
     allTab:SetText("All")
-    stripButtonBorder(allTab)
+    stripButtonBorder(allTab, true)
     local allFs = allTab:GetFontString()
     if allFs then
         -- line up with the dungeon tabs' icon space
-        allFs:SetPoint("LEFT",  allTab, "LEFT",  5 + TAB_ICON + 4, 0)
-        allFs:SetPoint("RIGHT", allTab, "RIGHT", -6, 0)
+        if NEW then allFs:ClearAllPoints() end
+        allFs:SetPoint("LEFT",  allTab, "LEFT",  5 + TAB_ICON + 4, TAB_TEXT_Y)
+        allFs:SetPoint("RIGHT", allTab, "RIGHT", -6, TAB_TEXT_Y)
         allFs:SetJustifyH("LEFT"); allFs:SetWordWrap(false); allFs:SetNonSpaceWrap(false)
     end
     allTab:SetScript("OnClick", function() CCS.SetDungeon("__all__") end)
@@ -2651,13 +2791,14 @@ local function BuildCCSOptions(panel, isStandalone)
             if not tab then
                 tab = CreateFrame("Button", nil, tabStrip, "UIPanelButtonTemplate")
                 tab:SetHeight(TAB_H)
-                stripButtonBorder(tab)
+                stripButtonBorder(tab, true)
                 _dgTabPool[i] = tab
             end
             tab:ClearAllPoints()
             tab:SetPoint("TOPLEFT",  tabStrip, "TOPLEFT",  4,  -i*(TAB_H+TAB_GAP) - TAB_PAD)
             tab:SetPoint("TOPRIGHT", tabStrip, "TOPRIGHT", -4, -i*(TAB_H+TAB_GAP) - TAB_PAD)
             tab:SetText((dungeon.color or "") .. dungeon.label .. "|r")
+            tab._ccsColor = dungeon.color
             if dungeon.icon then
                 local ic = tab._icon
                 if not ic then
@@ -2674,8 +2815,9 @@ local function BuildCCSOptions(panel, isStandalone)
             end
             local fs = tab:GetFontString()
             if fs then
-                fs:SetPoint("LEFT",  tab, "LEFT",  5 + TAB_ICON + 4, 0)
-                fs:SetPoint("RIGHT", tab, "RIGHT", -6, 0)
+                if NEW then fs:ClearAllPoints() end
+                fs:SetPoint("LEFT",  tab, "LEFT",  5 + TAB_ICON + 4, TAB_TEXT_Y)
+                fs:SetPoint("RIGHT", tab, "RIGHT", -6, TAB_TEXT_Y)
                 fs:SetJustifyH("LEFT"); fs:SetWordWrap(false); fs:SetNonSpaceWrap(false)
             end
             local key = dungeon.key
@@ -2695,7 +2837,7 @@ local function BuildCCSOptions(panel, isStandalone)
             if fs then maxW = math.max(maxW, fs:GetStringWidth()) end
         end
         local w = maxW + 5 + TAB_ICON + 4 + 6 + 4 + 4
-        self:SetWidth(w)
+        self:SetWidth(math.max(w, CCS.SHOW_COUNTS and 150 or 0))
         self:SetScript("OnShow", nil)
     end)
 
@@ -2703,7 +2845,9 @@ local function BuildCCSOptions(panel, isStandalone)
         local active = CCS.GetActiveDungeon()
         for key, tab in pairs(tabButtons) do
             local isActive = key == active
-            setButtonBg(tab, isActive and 0.28 or 0.08, isActive and 0.28 or 0.08, isActive and 0.28 or 0.08)
+            local bg = isActive and 0.15 or 0.07
+            setButtonBg(tab, bg, bg, bg, isActive and 1 or 0.6)
+            CCS.SetSelected(tab, isActive, true, colorRGB(tab._ccsColor))
             tab:SetAlpha(isActive and 1.0 or 0.75)
             if tab._icon then
                     if tab._icon.SetDesaturation then
@@ -2720,11 +2864,10 @@ local function BuildCCSOptions(panel, isStandalone)
     local raidList = CCS.GetRaidList()
     local raidTabStrip = CreateFrame("Frame", nil, panel, "BackdropTemplate")
     raidTabStrip:SetSize(110, TAB_PAD + ((#raidList + 1) * (TAB_H + TAB_GAP)) - TAB_GAP + TAB_PAD)
-    raidTabStrip:SetPoint("TOPLEFT", headerBar, "TOPRIGHT", 4, 0)
+    raidTabStrip:SetPoint("TOPLEFT", headerBar, "TOPRIGHT", 6 + GAP, 0)
     raidTabStrip:SetBackdrop({ edgeFile="Interface\\Buttons\\WHITE8x8", edgeSize=1 })
-    raidTabStrip:SetBackdropBorderColor(0.35, 0.35, 0.35, 0.8)
-    local raidTabBg = raidTabStrip:CreateTexture(nil, "BACKGROUND")
-    raidTabBg:SetAllPoints(); raidTabBg:SetColorTexture(0.078, 0.078, 0.078, 1)
+    raidTabStrip:SetBackdropBorderColor(0.015, 0.015, 0.015, 1)
+    if NEW then CCS.AddPlainHeader(raidTabStrip) else CCS.AddCarbon(raidTabStrip) end
 
     local raidTabButtons = {}
 
@@ -2734,7 +2877,7 @@ local function BuildCCSOptions(panel, isStandalone)
     raidAllTab:SetPoint("TOPLEFT",  raidTabStrip, "TOPLEFT",  4,  -TAB_PAD)
     raidAllTab:SetPoint("TOPRIGHT", raidTabStrip, "TOPRIGHT", -4, -TAB_PAD)
     raidAllTab:SetText("All")
-    stripButtonBorder(raidAllTab)
+    stripButtonBorder(raidAllTab, true)
     raidAllTab:SetScript("OnClick", function() CCS.SetRaid("__all__") end)
     raidTabButtons["__all__"] = raidAllTab
 
@@ -2750,8 +2893,8 @@ local function BuildCCSOptions(panel, isStandalone)
         local fs = tab:GetFontString()
         if not fs then return end
         fs:ClearAllPoints()
-        fs:SetPoint("LEFT",  tab, "LEFT",  left, 0)
-        fs:SetPoint("RIGHT", tab, "RIGHT", -6, 0)
+        fs:SetPoint("LEFT",  tab, "LEFT",  left, TAB_TEXT_Y)
+        fs:SetPoint("RIGHT", tab, "RIGHT", -6, TAB_TEXT_Y)
         fs:SetJustifyH("LEFT"); fs:SetWordWrap(false); fs:SetNonSpaceWrap(false)
     end
     -- Width from the full text, measured on a free-standing fontstring: the
@@ -2770,7 +2913,7 @@ local function BuildCCSOptions(panel, isStandalone)
                 maxW = math.max(maxW, measureFs:GetStringWidth())
             end
         end
-        raidTabStrip:SetWidth(math.ceil(maxW) + raidTextLeft() + 6 + 4 + 4 + 4)
+        raidTabStrip:SetWidth(math.max(math.ceil(maxW) + raidTextLeft() + 6 + 4 + 4 + 4, CCS.SHOW_COUNTS and 150 or 0))
     end
     CCS._sizeRaidTabStrip = sizeRaidTabStrip
 
@@ -2788,7 +2931,7 @@ local function BuildCCSOptions(panel, isStandalone)
             if not tab then
                 tab = CreateFrame("Button", nil, raidTabStrip, "UIPanelButtonTemplate")
                 tab:SetHeight(TAB_H)
-                stripButtonBorder(tab)
+                stripButtonBorder(tab, true)
                 _raidTabPool[i] = tab
             end
             tab:ClearAllPoints()
@@ -2796,6 +2939,7 @@ local function BuildCCSOptions(panel, isStandalone)
             tab:SetPoint("TOPRIGHT", raidTabStrip, "TOPRIGHT", -4, -i*(TAB_H+TAB_GAP) - TAB_PAD)
             local color = RAID_COLORS[raidName] or "|cffcccccc"
             tab:SetText(color .. raidName .. "|r")
+            tab._ccsColor = color
             local raidIcon = RAID_ICONS[raidName]
             if raidIcon then
                 local ic = tab._icon
@@ -2834,7 +2978,9 @@ local function BuildCCSOptions(panel, isStandalone)
         local active = CCS.GetActiveRaid()
         for name, tab in pairs(raidTabButtons) do
             local isActive = name == active
-            setButtonBg(tab, isActive and 0.28 or 0.08, isActive and 0.28 or 0.08, isActive and 0.28 or 0.08)
+            local bg = isActive and 0.15 or 0.07
+            setButtonBg(tab, bg, bg, bg, isActive and 1 or 0.6)
+            CCS.SetSelected(tab, isActive, true, colorRGB(tab._ccsColor))
             tab:SetAlpha(isActive and 1.0 or 0.75)
             if tab._icon then
                 if tab._icon.SetDesaturation then
@@ -2867,13 +3013,25 @@ local function BuildCCSOptions(panel, isStandalone)
     local headerDivider = panel:CreateTexture(nil, "OVERLAY", nil, 7)
     headerDivider:SetColorTexture(0.35, 0.35, 0.35, 1)
     headerDivider:SetHeight(1)
-    headerDivider:SetPoint("TOPLEFT",  headerBar, "BOTTOMLEFT",  0, 0)
-    headerDivider:SetPoint("TOPRIGHT", headerBar, "BOTTOMRIGHT", 0, 0)
+    headerDivider:SetPoint("TOPLEFT",  headerBar, "BOTTOMLEFT",  -EDGE, 0)
+    headerDivider:SetPoint("TOPRIGHT", headerBar, "BOTTOMRIGHT",  EDGE, 0)
 
     -- Scroll frame
     local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT",     headerBar, "BOTTOMLEFT",  0,  -1)
-    scroll:SetPoint("BOTTOMRIGHT", panel,     "BOTTOMRIGHT", -6,  10)
+    scroll:SetPoint("TOPLEFT",     headerBar, "BOTTOMLEFT",  -EDGE, -1)
+    scroll:SetPoint("BOTTOMRIGHT", panel,     "BOTTOMRIGHT", -6 + EDGE, 10)
+
+    -- Brushed finish behind the list. It sits on the panel, under the window's
+    -- fixed shading, and its pattern slides with the scroll so it moves with the rows.
+    -- Fainter than the header's: the solid base hides the window's own brushed
+    -- layer, and LIST_BRUSH is how much of the pattern shows (0 none, 1 full).
+    local LIST_BRUSH = 0.4
+    local listTop = 6 + TOP_BLOCK_H + HEADER_BAR_H + 1
+    local listBase = panel:CreateTexture(nil, "BACKGROUND", nil, 2)
+    listBase:SetPoint("TOPLEFT", 1, -listTop); listBase:SetPoint("BOTTOMRIGHT", -1, 1)
+    listBase:SetColorTexture(0.1, 0.1, 0.1, 1)
+    local listBg = CCS.AddTiled(panel, "brushed", 512, 3, -1, -1, -listTop, -1)
+    listBg:SetAlpha(LIST_BRUSH)
 
     -- Blizzard's UIPanel thumb is fixed-size, so hide it and drive a custom
     -- track/thumb whose height reflects the visible/content ratio.
@@ -2886,8 +3044,9 @@ local function BuildCCSOptions(panel, isStandalone)
 
     local sbTrack = CreateFrame("Frame", nil, panel)
     sbTrack:SetWidth(8)
-    sbTrack:SetPoint("TOPRIGHT",    scroll, "TOPRIGHT",    -2, 0)
-    sbTrack:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", -2, 0)
+    sbTrack:SetFrameLevel(scroll:GetFrameLevel() + 10)   -- above the rows and boss names it overlaps
+    sbTrack:SetPoint("TOPRIGHT",    scroll, "TOPRIGHT",    0, 0)
+    sbTrack:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 0, 0)
     local trackTex = sbTrack:CreateTexture(nil, "BACKGROUND")
     trackTex:SetAllPoints(); trackTex:SetColorTexture(1, 1, 1, 0.04)
 
@@ -2931,7 +3090,10 @@ local function BuildCCSOptions(panel, isStandalone)
         self:SetVerticalScroll(math.max(0, math.min(range, cur - delta * ROW_HEIGHT * 2)))
         placeThumb()
     end)
-    scroll:SetScript("OnVerticalScroll",      function() placeThumb() end)
+    scroll:SetScript("OnVerticalScroll",      function(self)
+        placeThumb()
+        listBg.ScrollTo(self:GetVerticalScroll())
+    end)
     scroll:SetScript("OnScrollRangeChanged",  function() updateScrollBar() end)
     scroll:HookScript("OnShow",               updateScrollBar)
     scroll:HookScript("OnSizeChanged",        updateScrollBar)
@@ -2959,31 +3121,130 @@ local function BuildCCSOptions(panel, isStandalone)
     scrollChild:SetWidth(1); scrollChild:SetHeight(1)
     scroll:SetScrollChild(scrollChild)
 
+    -- Row hover: one strip across both cells, moved to whichever row is under the
+    -- mouse. Polled because the cells' own controls would swallow OnEnter/OnLeave;
+    -- the row search only runs when the mouse or the list has moved off a row.
+    local rowHover = scrollChild:CreateTexture(nil, "BACKGROUND", nil, -6)
+    rowHover:SetColorTexture(1, 1, 1, 0.05); rowHover:Hide()
+    local rowMark = scrollChild:CreateTexture(nil, "BACKGROUND", nil, -5)
+    rowMark:SetColorTexture(CCS.EDGE_HOVER, CCS.EDGE_HOVER, CCS.EDGE_HOVER, 1)
+    rowMark:SetWidth(2); rowMark:Hide()
+    local hoverRow, lastX, lastY, lastScroll
+    local function setHoverRow(r)
+        if r == hoverRow then return end
+        if hoverRow and hoverRow.setHover then hoverRow.setHover(false) end
+        hoverRow = r
+        if r and r.setHover then r.setHover(true) end
+        rowHover:SetShown(r ~= nil); rowMark:SetShown(r ~= nil)
+        if not r then return end
+        rowHover:ClearAllPoints()
+        rowHover:SetPoint("TOPLEFT", r.leftCell, "TOPLEFT"); rowHover:SetPoint("BOTTOMRIGHT", r.rightCell, "BOTTOMRIGHT")
+        rowMark:ClearAllPoints()
+        rowMark:SetPoint("TOPLEFT", r.leftCell, "TOPLEFT"); rowMark:SetPoint("BOTTOMLEFT", r.leftCell, "BOTTOMLEFT")
+    end
+    local function rowUnderMouse(r)
+        return r.leftCell:IsShown() and (r.leftCell:IsMouseOver() or r.rightCell:IsMouseOver())
+    end
+    local function covered(f) return f and f:IsShown() and f:IsMouseOver() end
+    scroll:HookScript("OnUpdate", function(self)
+        -- Keep the row lit while its dropdown menu is open.
+        if CCS_DropdownPopup and CCS_DropdownPopup:IsShown() then return end
+        if CCSSoundPicker and CCSSoundPicker:IsShown() then return end
+        if not self:IsMouseOver() or covered(helpDialog) or covered(disclaimer)
+           or covered(confirmDialog) or covered(CCSProfilesWindow)
+           or (settings and settings:IsShown()) then
+            lastX = nil
+            setHoverRow(nil); return
+        end
+        if hoverRow and rowUnderMouse(hoverRow) then return end
+        local x, y = GetCursorPosition()
+        local pos = self:GetVerticalScroll()
+        if not hoverRow and x == lastX and y == lastY and pos == lastScroll then return end
+        lastX, lastY, lastScroll = x, y, pos
+        for _, r in ipairs(_pool.rows) do
+            if rowUnderMouse(r) then setHoverRow(r); return end
+        end
+        setHoverRow(nil)
+    end)
+    scroll:HookScript("OnHide", function() setHoverRow(nil) end)
+
     -- Let the login handler kick off row prewarming before the window is ever
     -- shown, so the first open finds rows already pooled instead of building
     -- ~1000 frames synchronously. Safe to call repeatedly; StartPrewarm no-ops
     -- once the pool covers the current view.
     CCS._prewarmRows = function() StartPrewarm(scrollChild) end
 
+    -- New look: right to left from the Settings button, skipping what is hidden,
+    -- and the bulk controls inside the Settings panel.
+    local function updateNewHeaders(totalWidth)
+        local prev = settingsBtn
+        if CCS.MPLUS_ENABLED then
+            moduleBox:ClearAllPoints(); moduleBox:SetPoint("RIGHT", prev, "LEFT", -GAP, 0); prev = moduleBox
+        end
+        if not CCS.IsForever then
+            seasonBox:ClearAllPoints(); seasonBox:SetPoint("RIGHT", prev, "LEFT", -GAP, 0); prev = seasonBox
+        end
+        searchBox:ClearAllPoints()
+        searchBox:SetPoint("RIGHT", prev, "LEFT", -8, 0)
+        searchBox:SetWidth(150)
+
+        durationOverrideCB:ClearAllPoints()
+        durationOverrideCB:SetPoint("LEFT", settings, "TOPLEFT", SET_X + LABEL_W, -104)
+        durationOverrideLbl:ClearAllPoints()
+        durationOverrideLbl:SetPoint("LEFT", durationOverrideCB, "RIGHT", 2, 0)
+        durationOverrideCB:SetChecked(CCS.GetCustomTimerOverride())
+        warnBox:ClearAllPoints(); warnBox:SetPoint("LEFT", settings, "TOPLEFT", SET_X, -142)
+        cdBox:ClearAllPoints();   cdBox:SetPoint("LEFT",   settings, "TOPLEFT", SET_X, -170)
+
+        local isMplus = CCS.GetModule() == "mplus"
+        banner.Layout(math.floor((totalWidth or 0) * LEFT_PANEL_FRACTION), isMplus)
+        local text = "|cffd9d9d9" .. (isMplus and "All dungeons" or "All raids") .. "|r"
+        -- Every instance in the list, in order, for the banner art: its journal ID,
+        -- or the raid's name when it has art of its own (WoW: Forever).
+        local instanceIDs, seen = {}, {}
+        for _, entry in ipairs(CCS_Spells) do
+            local id = entry.journalInstanceID or (CCS.RAID_ART[entry.raid or ""] and entry.raid)
+            if id and not seen[id] then seen[id] = true; instanceIDs[#instanceIDs + 1] = id end
+        end
+        if isMplus then
+            for _, d in ipairs(CCS.MplusDungeons) do
+                if d.key == CCS.GetActiveDungeon() then
+                    text = (d.color or "") .. d.label .. "|r"
+                    instanceIDs = { instanceIDs[1] }
+                end
+            end
+        else
+            local list = CCS.GetRaidList()
+            local raid = CCS.GetActiveRaid()
+            if #list == 1 then raid = list[1] end
+            if raid ~= "__all__" then
+                text = (RAID_COLORS[raid] or "|cffcccccc") .. raid .. "|r"
+                instanceIDs = { instanceIDs[1] }
+            end
+        end
+        banner.SetInstance(text, instanceIDs)
+    end
+
     local function updateHeaders(totalWidth)
+        if NEW then updateNewHeaders(totalWidth); return end
         warnBox:ClearAllPoints()
-        warnBox:SetPoint("TOPLEFT", headerBar, "TOPLEFT", 0, 0)
-        warnBox:SetHeight(BULK_BOX_H)
+        warnBox:SetPoint("TOPLEFT", headerBar, "TOPLEFT", PAD, -38)
 
         cdBox:ClearAllPoints()
-        cdBox:SetPoint("TOPRIGHT", headerBar, "TOPRIGHT", 0, 0)
-        cdBox:SetHeight(BULK_BOX_H)
+        -- lined up with the countdown column below
+        cdBox:SetPoint("TOPLEFT", headerBar, "TOPLEFT",
+            math.floor((totalWidth or 0) * LEFT_PANEL_FRACTION) - EDGE + RIGHT_CELL_PAD, -38)
 
         durationOverrideLbl:ClearAllPoints()
-        durationOverrideLbl:SetPoint("BOTTOMRIGHT", headerBar, "BOTTOMRIGHT", -8, 6)
+        durationOverrideLbl:SetPoint("RIGHT", headerBar, "TOPRIGHT", -PAD, -20)
         durationOverrideCB:ClearAllPoints()
         durationOverrideCB:SetPoint("RIGHT", durationOverrideLbl, "LEFT", 0, 0)
         durationOverrideCB:SetChecked(CCS.GetCustomTimerOverride())
 
         if CCS._searchBox then
             CCS._searchBox:ClearAllPoints()
-            CCS._searchBox:SetPoint("BOTTOMLEFT", headerBar, "BOTTOMLEFT", 20, 6)
-            CCS._searchBox:SetWidth(math.max(120, math.floor((totalWidth or 700) * 0.30)))
+            CCS._searchBox:SetPoint("TOPLEFT", headerBar, "TOPLEFT", PAD + 5, -10)
+            CCS._searchBox:SetWidth(195)
         end
     end
 
@@ -2998,6 +3259,7 @@ local function BuildCCSOptions(panel, isStandalone)
         syncTabVisibility()
         updateScrollBar()
         if CCS._refreshBulkUnderlines then CCS._refreshBulkUnderlines() end
+        if CCS._refreshCounts then CCS._refreshCounts() end
     end
 
     -- Profile change: full rebuild so per-profile show-non-default and
@@ -3019,13 +3281,58 @@ local function BuildCCSOptions(panel, isStandalone)
 
     local function refreshBulkUnderlines()
         local ws = CCS.GetBulkWarnState()
-        enableWarnULine:SetShown(ws == "all_on")
-        disableWarnULine:SetShown(ws == "all_off")
+        CCS.SetSelected(enableWarnBtn,  ws == "all_on",  false, unpack(CCS.ACCENT))
+        CCS.SetSelected(disableWarnBtn, ws == "all_off", false, unpack(CCS.ACCENT))
         local cs = CCS.GetBulkCDState()
-        enableCDULine:SetShown(cs == "all_on")
-        disableCDULine:SetShown(cs == "all_off")
+        CCS.SetSelected(enableCDBtn,  cs == "all_on",  false, unpack(CCS.ACCENT))
+        CCS.SetSelected(disableCDBtn, cs == "all_off", false, unpack(CCS.ACCENT))
     end
     CCS._refreshBulkUnderlines = refreshBulkUnderlines
+
+    -- "x of y on" on the banner, and with SHOW_COUNTS the boss headers and side tabs.
+    if NEW then
+        CCS._refreshCounts = function()
+            local isMplus = CCS.GetModule() == "mplus"
+            banner.SetCount(CCS.CountEntries(CCS_Spells, isMplus))
+            if not CCS.SHOW_COUNTS then return end
+            for _, hdr in ipairs(_pool.headers) do
+                if hdr:IsShown() then CCS.UpdateBossCount(hdr, isMplus) end
+            end
+            local allOn, allTotal = 0, 0
+            local function setTab(tab, left, active, on, total)
+                if not tab then return end
+                local r, g, b = 0.72, 0.72, 0.72
+                if tab._ccsColor then r, g, b = colorRGB(tab._ccsColor) end
+                CCS.SetTabCount(tab, left, on, total, r, g, b, active)
+            end
+            if isMplus then
+                local left, active = 5 + TAB_ICON + 4, CCS.GetActiveDungeon()
+                for _, d in ipairs(CCS.MplusDungeons) do
+                    local on, total = CCS.CountEntries(d.data(), true)
+                    allOn, allTotal = allOn + on, allTotal + total
+                    setTab(tabButtons[d.key], left, d.key == active, on, total)
+                end
+                setTab(allTab, left, active == "__all__", allOn, allTotal)
+            else
+                local left, active = raidTextLeft(), CCS.GetActiveRaid()
+                for _, raid in ipairs(CCS.GetRaidList()) do
+                    local on, total = CCS.CountEntries(CCS_Spells_Raid, false, raid)
+                    allOn, allTotal = allOn + on, allTotal + total
+                    setTab(raidTabButtons[raid], left, raid == active, on, total)
+                end
+                setTab(raidAllTab, left, active == "__all__", allOn, allTotal)
+            end
+        end
+        local function setAll(on)
+            withCombatGuard(function()
+                CCS.SetAllWarn(on); CCS.SetAllCD(on)
+                fullRebuild()
+                CCS.RefreshSounds()
+            end)
+        end
+        allOnBtn:SetScript("OnClick",  function() setAll(true)  end)
+        allOffBtn:SetScript("OnClick", function() setAll(false) end)
+    end
 
     enableWarnBtn:SetScript("OnClick", function()
         withCombatGuard(function()
@@ -3097,6 +3404,7 @@ local function BuildCCSOptions(panel, isStandalone)
             updateHeaders(w)
             updateScrollBar()
             if CCS._refreshBulkUnderlines then CCS._refreshBulkUnderlines() end
+            if CCS._refreshCounts then CCS._refreshCounts() end
 
             -- Cache the chosen font path first, then start prewarm, so rows
             -- created in the background pick it up. applyFont fonts what exists.
@@ -3186,7 +3494,7 @@ local function CreateStubPanel()
     desc:SetWidth(500); desc:SetJustifyH("LEFT"); desc:SetWordWrap(true)
     desc:SetText(
         "Custom Countdown Sounds lets you configure sounds that play automatically when private auras " ..
-        "land on you during Heroic and Mythic raid encounters. Each ability can have an independent " ..
+        "land on you during " .. (CCS.IsForever and "" or "Heroic and Mythic ") .. "raid encounters. Each ability can have an independent " ..
         "warning sound (plays on aura apply) and a countdown sound (plays at a set interval before " ..
         "the ability fires). Sounds can be customised per-ability and saved into profiles."
     )
@@ -3263,7 +3571,18 @@ local function CreateStandaloneWindow()
         edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1,
     })
     win:SetBackdropColor(0.1, 0.1, 0.1, 0.98)
-    win:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
+    win:SetBackdropBorderColor(0.015, 0.015, 0.015, 1)
+    -- Flat areas: faint brushed finish, a touch lighter under the title block
+    -- and fading darker toward the bottom. Inset 1px to keep the outline clear.
+    CCS.AddTiled(win, "brushed", 512, 1, -1, -1, -1, -1)
+    local shadeTop = win:CreateTexture(nil, "BACKGROUND", nil, 4)
+    shadeTop:SetPoint("TOPLEFT", 1, -(6 + TOP_BLOCK_H)); shadeTop:SetPoint("TOPRIGHT", -1, -(6 + TOP_BLOCK_H))
+    shadeTop:SetHeight(150)
+    CCS.SetFade(shadeTop, 1, 1, 1, 0, 0.045)
+    local shadeBottom = win:CreateTexture(nil, "BACKGROUND", nil, 4)
+    shadeBottom:SetPoint("BOTTOMLEFT", 1, 1); shadeBottom:SetPoint("BOTTOMRIGHT", -1, 1)
+    shadeBottom:SetHeight(225)
+    CCS.SetFade(shadeBottom, 0, 0, 0, 0.42, 0)
     CCS.AddShadow(win)
     win:Hide()
     tinsert(UISpecialFrames, "CCSStandaloneWindow")
