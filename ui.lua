@@ -3085,9 +3085,38 @@ local function BuildCCSOptions(panel, isStandalone)
     end
     CCS._updateScrollBar = updateScrollBar
 
+    -- Wheel glide: ease toward goal a little each frame. Runs only while moving.
+    local GLIDE_SPEED = 14   -- higher settles faster
+    local glide = CreateFrame("Frame", nil, scroll)
+    glide:Hide()
+    local pos, goal, lastSet = 0, 0, 0
+    glide:SetScript("OnUpdate", function(self, dt)
+        -- Something else moved the list (scrollbar, tab switch): let that win.
+        if math.abs((scroll:GetVerticalScroll() or 0) - lastSet) > 0.01 then self:Hide(); return end
+        local range = scroll:GetVerticalScrollRange() or 0
+        goal = math.max(0, math.min(range, goal))
+        pos = pos + (goal - pos) * (1 - math.exp(-GLIDE_SPEED * dt))
+        -- Whole screen pixels only, so text and borders don't shimmer on the way.
+        local _, screenH = GetPhysicalScreenSize()
+        local px = 768 / (screenH * scroll:GetEffectiveScale())
+        if math.abs(goal - pos) < px / 2 then pos = goal; self:Hide() end
+        lastSet = math.min(range, math.floor(pos / px + 0.5) * px)
+        scroll:SetVerticalScroll(lastSet)
+    end)
+    scroll:HookScript("OnHide", function() glide:Hide() end)   -- don't resume when the window reopens
+
     scroll:EnableMouseWheel(true)
     scroll:SetScript("OnMouseWheel", function(self, delta)
         local range = self:GetVerticalScrollRange() or 0
+        if CCS.SMOOTH_SCROLL then
+            local cur = self:GetVerticalScroll() or 0
+            if not glide:IsShown() then pos, goal, lastSet = cur, cur, cur end
+            -- Turning the wheel back reverses at once instead of finishing first.
+            if (goal - pos) * delta > 0 then goal = pos end
+            goal = math.max(0, math.min(range, goal - delta * ROW_HEIGHT * 2))
+            glide:Show()
+            return
+        end
         local cur   = self:GetVerticalScroll() or 0
         self:SetVerticalScroll(math.max(0, math.min(range, cur - delta * ROW_HEIGHT * 2)))
         placeThumb()
@@ -3103,6 +3132,7 @@ local function BuildCCSOptions(panel, isStandalone)
     sbThumb:RegisterForDrag("LeftButton")
     sbThumb:SetScript("OnMouseDown", function(self)
         self._startY = select(2, GetCursorPosition()) / scroll:GetEffectiveScale()
+        glide:Hide()
         self._startScroll = scroll:GetVerticalScroll() or 0
         self:SetScript("OnUpdate", function(this)
             if not IsMouseButtonDown("LeftButton") then this:SetScript("OnUpdate", nil); return end
