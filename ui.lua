@@ -542,7 +542,22 @@ CCS.CONTROL_H  = CONTROL_H
 local DROPDOWN_HEIGHT       = CONTROL_H
 local WARN_DROPDOWN_FONT_SIZE = 11  -- warning dropdown font size
 local COUNTDOWN_DROPDOWN_FONT_SIZE   = 13  -- countdown dropdown font size
-local SECTION_HEADER_H   = NEW and 28 or 24
+local BOSS_WIDE          = CCS.BOSS_ICONS == "wide"
+local SECTION_HEADER_H   = CCS.BOSS_ICONS and not BOSS_WIDE and 32 or NEW and 28 or 24
+local BOSS_ICON          = 30  -- boss portrait size in the section header
+
+-- Boss portrait from the dungeon journal (first creature of the encounter),
+-- cached per encounter once found (a miss is retried, the journal data may
+-- not be loaded yet).
+local _bossPortraits = {}
+local function bossPortrait(encounterID)
+    if not encounterID or not EJ_GetCreatureInfo then return nil end
+    if not _bossPortraits[encounterID] then
+        local ok, _, _, _, _, iconImage = pcall(EJ_GetCreatureInfo, 1, encounterID)
+        if ok and iconImage and iconImage ~= 0 then _bossPortraits[encounterID] = iconImage end
+    end
+    return _bossPortraits[encounterID]
+end
 local BANNER_H     = 58  -- new look: raid banner, with the column titles below it
 local HEADER_BAR_H = NEW and (BANNER_H + 21) or 68  -- search row, then the All Warnings / All Countdowns row
 local TOP_BLOCK_H  = NEW and 37 or 72  -- top carbon block: title row, then the output / season / module row
@@ -1482,6 +1497,16 @@ local function acquireHeader(scrollChild, idx)
         local lbl = makeFontString(frame, "ARTWORK", "GameFontHighlightLarge")
         lbl:SetPoint("LEFT", frame, "LEFT", INDENT - HDR_LEFT, 0)
         frame._lbl = lbl
+        -- Boss portrait on the line (shown only when one is known).
+        local portrait = frame:CreateTexture(nil, "ARTWORK")
+        portrait:SetSize(BOSS_ICON, BOSS_ICON)
+        if CCS.BOSS_ICONS == "right" then
+            portrait:SetPoint("RIGHT", frame, "RIGHT", -17, 0)   -- in line with the Reset buttons
+        else
+            portrait:SetPoint("CENTER")
+        end
+        portrait:Hide()
+        frame._portrait = portrait
         -- Expand arrow, sits just after the boss name. White with alpha, so it
         -- can be tinted to whatever colour the boss uses.
         local arrow = frame:CreateTexture(nil, "ARTWORK")
@@ -1813,6 +1838,16 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
         end
         hdr._lbl:SetText(sectionText)
 
+        -- Portrait: entry.bossIcon, else the journal's.
+        local portrait = CCS.BOSS_ICONS and (entry.bossIcon or bossPortrait(entry.journalEncounterID))
+        if portrait and not BOSS_WIDE then
+            hdr._portrait:SetTexture(portrait)
+            hdr._portrait:SetTexCoord(0.25, 0.75, 0, 1)  -- square crop of the 2:1 journal art
+            hdr._portrait:Show()
+        else
+            hdr._portrait:Hide()
+        end
+
         -- Expand arrow: right when collapsed, down when open. Tinted to match
         -- the boss colour, a shade darker so it reads as secondary.
         if bossKey and hasAdvanced then
@@ -1854,6 +1889,7 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
             CCS.StyleBossHeader(hdr, colorRGB(entry._color
                 or (entry.section and entry.section:match("(|c%x%x%x%x%x%x%x%x)"))
                 or RAID_COLORS[entry.raid] or "|cffcccccc"))
+            if BOSS_WIDE then CCS.SetBossStrip(hdr, portrait) end
             y = y - 2
         end
 

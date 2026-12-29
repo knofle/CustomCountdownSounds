@@ -13,6 +13,7 @@
 - Tidier spacing: matching button sizes and gaps.
 - Tickboxes have crisp, even borders at every scale. Changed and extra abilities get a green box and tick.
 - The ability list scrolls smoothly with the mouse wheel.
+- Boss names have a picture of the boss on the right, where the dungeon journal has one.
 - WoW: Forever: one countdown per ability instead of separate Heroic and Mythic ones, and testing an ability plays that countdown.
 - Kith'ix: the boss name now uses the same purple as its raid.
 
