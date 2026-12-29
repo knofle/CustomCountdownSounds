@@ -416,8 +416,8 @@ local function bannerArt(instanceID)
     if not ok then return nil end
     local art = loreImage or bgImage
     if not art or art == 0 or art == "" then return nil end
-    -- A wide strip out of the journal's 390 x 336 picture.
-    return { art, 0, 0.76, 0.24, 0.35, 0.38 }
+    -- A wide strip out of the journal's 390 x 336 picture, inside its painted frame.
+    return { art, 0.055, 0.70, 0.24, 0.3335, 0.38 }
 end
 
 -- Brushed backing for the raid name strips inside the list (when several raids
