@@ -1,5 +1,9 @@
 # Custom Countdown Sounds
 
+## v0.9.0-alpha9
+
+- Fixed the pixel perfect borders and spacing breaking when resizing the window.
+
 ## v0.9.0-alpha8
 
 - Clicking a boss name or an ability slides its extra rows open and closed.
