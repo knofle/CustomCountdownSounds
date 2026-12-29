@@ -185,8 +185,8 @@ scaleWatch:SetScript("OnEvent", CCS.FitTickboxes)
 ------------------------------------------------------------
 -- Chip: one control in place of a tickbox plus a dropdown
 ------------------------------------------------------------
--- Left part toggles, right part picks. isSound shows a speaker on the left;
--- otherwise it is a countdown chip with a short label there.
+-- isSound: the speaker on the left toggles, the rest picks. Otherwise it is a countdown
+-- chip: one button with a short label on the left, right-click toggles.
 
 local function CreateChip(parent, width, isSound)
     local f = CreateFrame("Frame", nil, parent)
@@ -197,11 +197,12 @@ local function CreateChip(parent, width, isSound)
     local tint = f:CreateTexture(nil, "BACKGROUND", nil, 1)
     tint:SetAllPoints()
 
-    local toggle = CreateFrame("Button", nil, f)
+    local toggle = CreateFrame(isSound and "Button" or "Frame", nil, f)
     toggle:SetPoint("TOPLEFT"); toggle:SetPoint("BOTTOMLEFT"); toggle:SetWidth(24)
     local body = CreateFrame("Button", nil, f)
-    body:SetPoint("TOPLEFT", toggle, "TOPRIGHT"); body:SetPoint("BOTTOMRIGHT")
-    addWash(toggle); addWash(body)
+    body:SetPoint("TOPLEFT", toggle, isSound and "TOPRIGHT" or "TOPLEFT"); body:SetPoint("BOTTOMRIGHT")
+    if isSound then addWash(toggle) end
+    addWash(body)
     f.toggle, f.body = toggle, body
 
     local spk, tag
@@ -261,18 +262,27 @@ local function CreateChip(parent, width, isSound)
             -- The value is only pickable with Manual Timers on.
             arrow:SetShown(canPick and true or false)
             text:ClearAllPoints()
-            text:SetPoint("RIGHT", body, "RIGHT", canPick and -17 or -8, 0)
+            if (tag:GetText() or "") ~= "" then
+                text:SetPoint("RIGHT", body, "RIGHT", canPick and -17 or -8, 0)
+            else   -- no label beside it, so it sits in the middle
+                text:SetPoint("CENTER", f, "CENTER", canPick and -5 or 0, 0)
+            end
         end
         paint()
     end
 
     local function enter(self) f._hover = true;  paint(); showTip(self) end
     local function leave()     f._hover = false; paint(); GameTooltip:Hide() end
-    for _, b in ipairs({ toggle, body }) do
-        b:SetScript("OnEnter", enter); b:SetScript("OnLeave", leave)
+    body:SetScript("OnEnter", enter); body:SetScript("OnLeave", leave)
+    if isSound then
+        toggle:SetScript("OnEnter", enter); toggle:SetScript("OnLeave", leave)
+        toggle:SetScript("OnClick", function() if f.onToggle then f.onToggle() end end)
+    else
+        body:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     end
-    toggle:SetScript("OnClick", function() if f.onToggle then f.onToggle() end end)
-    body:SetScript("OnClick",   function() if f.onPick   then f.onPick()   end end)
+    body:SetScript("OnClick", function(_, button)
+        if not isSound and button == "RightButton" then f.onToggle() elseif f.onPick then f.onPick() end
+    end)
     f:SetScript("OnHide", function() f._hover = false end)
     return f
 end
@@ -345,7 +355,12 @@ function CCS.AttachChips(r, cdLabel)
     end
 
     local function wireTime(chip, getCB, getDD)
-        chip.onToggle = function() if r._ability then flick(getCB()) end end
+        chip.onToggle = function()
+            if not r._ability then return end
+            -- No time to switch on yet, so ask for one instead.
+            if chip._noTime and CCS.GetCustomTimerOverride() then chip.onPick(); return end
+            flick(getCB())
+        end
         chip.onPick = function()
             if not CCS.GetCustomTimerOverride() then chip.onToggle(); return end
             local dd = getDD()
@@ -365,11 +380,14 @@ function CCS.AttachChips(r, cdLabel)
         -- No countdown to offer: leave the space empty, as before.
         if not key and not on and not manual then chip:Hide(); return end
         chip.tag:SetText(tag)
+        -- Still ticked after its time was cleared: nothing plays, so don't light it.
+        chip._noTime = not key
+        on = on and key ~= nil
         chip.Set(on, key and cdLabel(key) or "none", CCS.ACCENT[1], CCS.ACCENT[2], CCS.ACCENT[3],
                  over ~= nil or (extra and on), manual)
-        chip.toggle._tipTitle, chip.body._tipTitle = name, name
-        chip.toggle._tipBody = "Click to turn it on or off."
-        chip.body._tipBody   = manual and "Click to choose the time." or "Click to turn it on or off."
+        chip.body._tipTitle = name
+        chip.body._tipBody  = not manual and "Click to turn it on or off."
+            or key and "Click to choose the time.\nRight-click to turn it on or off." or "Click to choose a time."
         chip:Show()
     end
 
@@ -388,10 +406,10 @@ function CCS.AttachChips(r, cdLabel)
         if a._event then
             t1:Hide(); t2:Hide()
         elseif r._isMplus then
-            setTime(t1, a, "M", "CD", "Countdown", r._cdDefaultCD, extra)
+            setTime(t1, a, "M", "", "Countdown", r._cdDefaultCD, extra)
             t2:Hide()
         elseif CCS.IsForever then
-            setTime(t1, a, "H", "CD", "Countdown", r._hDefaultCD, extra)
+            setTime(t1, a, "H", "", "Countdown", r._hDefaultCD, extra)
             t2:Hide()
         else
             setTime(t1, a, "H", "HC", "Heroic Countdown", r._hDefaultCD, extra)
