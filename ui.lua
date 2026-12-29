@@ -1896,6 +1896,7 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
                 or (entry.section and entry.section:match("(|c%x%x%x%x%x%x%x%x)"))
                 or RAID_COLORS[entry.raid] or "|cffcccccc"))
             if BOSS_WIDE then CCS.SetBossStrip(hdr, portrait) end
+            if BOSS_WIDE and CCS.IsForever then CCS.SetBossFace(hdr, bossKey) end
             y = y - 2
         end
 

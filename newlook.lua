@@ -518,6 +518,95 @@ function CCS.SetTabCount(tab, left, on, total, r, g, b, active)
 end
 
 ------------------------------------------------------------
+-- WoW: Forever boss faces
+------------------------------------------------------------
+-- No dungeon journal there, so the game draws a portrait from the boss's model.
+-- A number is the model's display ID. { npc = } is a creature ID, for bosses whose
+-- display ID isn't known: the game is asked for it, and the line stays plain if it
+-- has no answer. Group bosses show one member.
+local FACES = {
+    bd_well_of_sorrow = 144287,
+    bd_amethrax       = 144670,
+    bd_ravus_darlissa = 105317,   -- Ravus
+    bd_tangleclaw     = 145087,
+    bd_dellynar       = 142070,
+    bd_umbrinoth      = 144614,
+    bd_khalith        = 144154,
+    bd_sonya          = { npc = 259912 },
+    bd_chillhowl      = 141938,
+    hs_bandalar       = 136071,
+    hs_gloomlurker    = 140148,
+    hs_battalion      = 136165,   -- Vaelorian
+    hs_sylvestris     = 140306,
+    hs_anara          = 136065,
+    hs_minderel       = 138023,
+    hs_stillwind      = 136167,
+    hs_ancient_decay  = 137771,
+    hs_gharalis       = 138177,
+    hs_kathris        = 136184,
+    hs_council        = 136168,   -- Elder Sendariel
+    hs_nythus         = 137726,
+    hs_wild_king      = 139553,   -- beast form
+    ony_onyxia        = 8570,
+}
+local FACE_SIZE  = 64     -- the portrait is square; the line shows a strip of it
+local FACE_TOP   = 0.2    -- how much of its top is cut off
+local FACE_ALPHA = 0.85
+
+-- One frame per boss, moved between lines. The game redraws a portrait every time
+-- it is set and only keeps so many, so each is set once and then kept.
+local faces = {}
+
+local function drawFace(face, displayID)
+    if SetPortraitTextureFromCreatureDisplayID then
+        pcall(SetPortraitTextureFromCreatureDisplayID, face.tex, displayID)
+    end
+end
+
+local function askForFace(face, npcID)
+    local model = CreateFrame("PlayerModel", nil, UIParent)
+    model:SetSize(1, 1); model:SetPoint("CENTER"); model:SetAlpha(0)
+    model:SetScript("OnModelLoaded", function(self)
+        local ok, displayID = pcall(self.GetDisplayInfo, self)
+        if ok and type(displayID) == "number" and displayID > 0 then
+            drawFace(face, displayID)
+            self:Hide()
+        end
+    end)
+    pcall(model.SetCreature, model, npcID)
+end
+
+function CCS.SetBossFace(hdr, bossKey)
+    local id = CCS.BOSS_ICONS and FACES[bossKey or ""]
+    local face = id and faces[bossKey]
+    if hdr._face and hdr._face ~= face then
+        -- Only if it is still ours: another line may have taken it already.
+        if hdr._face:GetParent() == hdr then hdr._face:Hide() end
+        hdr._face = nil
+    end
+    if not id then return end
+    if not face then
+        face = CreateFrame("Frame", nil, hdr)
+        face.tex = face:CreateTexture(nil, "ARTWORK")
+        face.tex:SetAllPoints()
+        face.tex:SetAlpha(FACE_ALPHA)
+        local fade = face:CreateMaskTexture()
+        fade:SetTexture(CCS.MEDIA_DIR .. "sidefade", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        fade:SetAllPoints(face.tex)
+        face.tex:AddMaskTexture(fade)
+        faces[bossKey] = face
+        if type(id) == "table" then askForFace(face, id.npc) else drawFace(face, id) end
+    end
+    hdr._face = face
+    face:SetParent(hdr)
+    face:ClearAllPoints()
+    face:SetPoint("RIGHT", hdr, "RIGHT", -25, 0)   -- same middle as the journal pictures
+    face:SetSize(FACE_SIZE, hdr:GetHeight())
+    face.tex:SetTexCoord(0, 1, FACE_TOP, FACE_TOP + hdr:GetHeight() / FACE_SIZE)
+    face:Show()
+end
+
+------------------------------------------------------------
 -- Banner: raid or dungeon name, how much is on, and the column titles
 ------------------------------------------------------------
 
