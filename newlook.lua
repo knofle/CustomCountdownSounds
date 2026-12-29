@@ -15,6 +15,7 @@ CCS.NEW_DROPDOWN = true   -- true: flat dropdown list; false: the older bordered
 -- the boss color; "right" or "middle": a small icon there; false: names only.
 CCS.BOSS_ICONS = "wide"
 CCS.SMOOTH_SCROLL = true  -- true: the wheel glides the ability list; false: it jumps two rows
+CCS.UNROLL = true         -- true: opening a boss or an ability slides its extra rows out; false: they just appear
 CCS.CRISP_TICKS = true    -- true: pixel-exact tickboxes; false: the older bordered ones
 CCS.SHOW_COUNTS = false   -- true: "3 of 4 on" and meters on boss headers and side tabs
 
@@ -622,6 +623,208 @@ function CCS.SetBossFace(hdr, bossKey)
     face:SetSize(FACE_SIZE, hdr:GetHeight())
     face.tex:SetTexCoord(0, 1, FACE_TOP, FACE_TOP + hdr:GetHeight() / FACE_SIZE)
     face:Show()
+end
+
+------------------------------------------------------------
+-- Opening and closing a boss or an ability
+------------------------------------------------------------
+-- The extra rows unroll from the top while everything below slides. Works on the open
+-- layout in both directions: "shown" is how many pixels of the extra rows are out, and
+-- everything else follows from it. Opening rebuilds the list first, closing rebuilds last.
+local UNROLL_SPEED = 22   -- higher settles faster
+
+local anim                -- the one running, if any
+local unroll = CreateFrame("Frame")
+unroll:Hide()
+
+local function setExtra(e, vis)
+    if e.vis == vis then return end
+    e.vis = vis
+    local part = vis > 0 and vis < e.h
+    for _, f in ipairs(e.frames) do
+        f:SetShown(vis > 0)
+        f:SetHeight(vis > 0 and vis or e.h)
+        f:SetAlpha(part and vis / e.h or 1)
+        f:SetClipsChildren(part)
+    end
+end
+
+-- Put everything where it belongs with this many pixels out. all: off-screen too.
+local function place(a, shown, all)
+    local top    = -(a.scroll:GetVerticalScroll() or 0) + 60
+    local bottom = top - (a.scroll:GetHeight() or 0) - 120
+    for _, it in ipairs(a.items) do
+        local up = math.max(0, it.before - shown)
+        if up ~= it.up then
+            local now, was = it.y + up, it.y + it.up
+            if all or (now < top and now > bottom) or (was < top and was > bottom) then
+                it.up = up
+                for _, p in ipairs(it.points) do it.f:SetPoint(p[1], p[2], p[3], p[4], p[5] + up) end
+            end
+        end
+    end
+    for _, e in ipairs(a.extras) do setExtra(e, math.max(0, math.min(e.h, shown - e.before))) end
+    a.arrow:SetRotation(-math.pi / 2 * shown / a.total)
+    local h = a.fullH - (a.total - shown)
+    a.child:SetHeight(h)
+    -- Closing near the end of the list: follow it up instead of showing empty space.
+    local max = math.max(0, h - (a.scroll:GetHeight() or 0))
+    if (a.scroll:GetVerticalScroll() or 0) > max then a.scroll:SetVerticalScroll(max) end
+end
+
+-- Drop the animation and leave the pooled frames clean. The list calls this before it
+-- rebuilds, so a tab switch or anything else in the middle simply wins.
+function CCS.StopUnroll()
+    local a = anim; if not a then return end
+    anim = nil
+    unroll:Hide()
+    for _, e in ipairs(a.extras) do setExtra(e, e.h) end
+    a.arrow:SetRotation(0)
+end
+
+-- What can be opened. force sets the flag without the side effects of set.
+local KINDS = {
+    boss = {
+        isOpen = CCS.GetShowAllBoss,
+        set    = CCS.SetShowAllBoss,
+        force  = function(key, on) CCS.GetProfile().showAllBosses[key] = on or nil end,
+    },
+    spell = {
+        isOpen = CCS.IsSpellExpanded,
+        set    = CCS.SetSpellExpanded,
+        force  = CCS.SetSpellExpanded,
+    },
+}
+
+local function topOf(f) return (select(5, f:GetPoint(1))) end
+
+-- Would this sub-row still be there with its ability closed? (It has a sound set.)
+local function staysWhenClosed(ab, spellKey)
+    if ab._infoOnly then return false end
+    local was = CCS.IsSpellExpanded(spellKey)
+    CCS.SetSpellExpanded(spellKey, false)
+    local stays = CCS.ShouldShowTrigger(ab._parent, ab._event)
+    CCS.SetSpellExpanded(spellKey, was)
+    return stays
+end
+
+-- Read the open layout: which rows are extras, and what sits below them.
+local function readLayout(pool, kind, key)
+    local a = { kind = kind, key = key, extras = {}, items = {}, total = 0 }
+    local function addExtra(...)
+        local e = { frames = { ... }, y = topOf((...)), h = (...):GetHeight(), before = a.total }
+        e.vis = e.h
+        a.total = a.total + e.h
+        a.extras[#a.extras + 1] = e
+    end
+
+    local ownerY
+    if kind == "boss" then
+        local hdr, nextY
+        for _, h in ipairs(pool.headers) do
+            if h:IsShown() then
+                if hdr then nextY = topOf(h); break end
+                if h._bossKey == key then hdr = h end
+            end
+        end
+        if not hdr then return end
+        ownerY, a.arrow = topOf(hdr), hdr._arrow
+        local extra = false
+        for _, r in ipairs(pool.rows) do
+            if r.leftCell:IsShown() then
+                local y, ab = topOf(r.leftCell), r._ability
+                if y < ownerY and (not nextY or y > nextY) then
+                    -- Sub-rows come right after their ability and go with it.
+                    if not ab._event then extra = ab.advanced and not CCS.IsAbilityOptedIn(ab.key) end
+                    if extra then addExtra(r.leftCell, r.rightCell) end
+                end
+            end
+        end
+        if hdr._addBtn then addExtra(hdr._addBtn) end
+    else
+        for _, r in ipairs(pool.rows) do
+            if r.leftCell:IsShown() then
+                local ab = r._ability
+                if ownerY then
+                    if not ab._event then break end
+                    if not staysWhenClosed(ab, key) then addExtra(r.leftCell, r.rightCell) end
+                elseif ab.key == key then
+                    ownerY, a.arrow = topOf(r.leftCell), r.chevron
+                end
+            end
+        end
+    end
+    if a.total <= 0 then return end
+
+    local function addItem(f)
+        if not f or not f:IsShown() then return end
+        local y = topOf(f)
+        if y >= ownerY then return end
+        local before = 0
+        for _, e in ipairs(a.extras) do if e.y > y then before = before + e.h end end
+        if before == 0 then return end
+        local points = {}
+        for i = 1, f:GetNumPoints() do points[i] = { f:GetPoint(i) } end
+        a.items[#a.items + 1] = { f = f, y = y, before = before, points = points, up = 0 }
+    end
+    for _, r in ipairs(pool.rows) do addItem(r.leftCell); addItem(r.rightCell) end
+    for _, h in ipairs(pool.headers) do addItem(h); if h:IsShown() then addItem(h._addBtn) end end
+    for _, list in ipairs({ pool.raidBgs, pool.seps, pool.sepShadows }) do
+        for _, f in ipairs(list) do addItem(f) end
+    end
+    a.child  = pool.headers[1]:GetParent()
+    a.scroll = a.child:GetParent()
+    a.fullH  = a.child:GetHeight()
+    return a
+end
+
+unroll:SetScript("OnUpdate", function(_, dt)
+    local a = anim; if not a then unroll:Hide(); return end
+    -- A slow frame (rows being built) must not swallow the whole movement.
+    a.pos = a.pos + (a.goal - a.pos) * (1 - math.exp(-UNROLL_SPEED * math.min(dt, 1 / 30)))
+    -- Whole screen pixels only, like the wheel.
+    local _, screenH = GetPhysicalScreenSize()
+    local px = 768 / (screenH * a.scroll:GetEffectiveScale())
+    if math.abs(a.goal - a.pos) >= px then
+        place(a, math.max(0, math.min(a.total, math.floor(a.pos / px + 0.5) * px)))
+        return
+    end
+    if a.goal == 0 then
+        a.rebuild()           -- stops this and lays out the closed list
+    else
+        place(a, a.total, true)
+        CCS.StopUnroll()
+        a.arrow:SetTexture(CCS.MEDIA_DIR .. "down_arrow")
+    end
+end)
+
+-- kind: "boss" (key is its bossKey) or "spell" (key is the ability's).
+function CCS.ToggleUnroll(kind, key, pool, rebuild)
+    local k = KINDS[kind]
+    local open = not k.isOpen(key)
+    k.set(key, open)
+
+    -- Clicked again on the way: turn around from here.
+    if anim and anim.kind == kind and anim.key == key then
+        anim.goal = open and anim.total or 0
+        return
+    end
+    if open or anim then
+        -- Something else may still be closing: put this one's flag back while the
+        -- list is laid out open.
+        if not open then k.force(key, true) end
+        rebuild()
+        if not open then k.force(key, false) end
+    end
+    local a = readLayout(pool, kind, key)
+    if not a then rebuild(); return end
+    a.rebuild = rebuild
+    a.pos  = open and 0 or a.total
+    a.goal = open and a.total or 0
+    anim = a
+    a.arrow:SetTexture(CCS.MEDIA_DIR .. "right_arrow")
+    place(a, a.pos)
+    unroll:Show()
 end
 
 ------------------------------------------------------------

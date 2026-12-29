@@ -1089,6 +1089,10 @@ local function acquireRow(scrollChild, idx)
         -- Variant sub-rows aren't expandable; only the base ability row is.
         if not a or a._event then return end
         if not CCS.GetExtraAuraTriggers() then return end
+        if CCS.UNROLL and CCS._fullRebuild then
+            CCS.ToggleUnroll("spell", a.key, _pool, CCS._fullRebuild)
+            return
+        end
         CCS.SetSpellExpanded(a.key, not CCS.IsSpellExpanded(a.key))
         if CCS._fullRebuild then CCS._fullRebuild() end
     end)
@@ -1531,6 +1535,10 @@ local function acquireHeader(scrollChild, idx)
             if button == "LeftButton" then
                 if self._bossKey and self._hasAdvanced then
                     withCombatGuard(function()
+                        if CCS.UNROLL and searchQuery == "" and CCS._fullRebuild then
+                            CCS.ToggleUnroll("boss", self._bossKey, _pool, CCS._fullRebuild)
+                            return
+                        end
                         CCS.SetShowAllBoss(self._bossKey, not CCS.GetShowAllBoss(self._bossKey))
                         if CCS._fullRebuild then CCS._fullRebuild() end
                     end)
@@ -1710,6 +1718,7 @@ end
 
 local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
     local rightW = totalWidth - leftW
+    if CCS.StopUnroll then CCS.StopUnroll() end
 
     local y        = 4
     local rowIdx   = 0
@@ -1875,6 +1884,7 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
         -- Scripts live on the pooled frame (see acquireHeader); just stash this
         -- entry's data + tooltip text for them to read.
         hdr._entry       = entry
+        hdr._addBtn      = nil
         hdr._bossKey     = bossKey
         hdr._hasAdvanced = hasAdvanced
         hdr._ccsTipTitle = entry.boss or entry.section or ""
@@ -1986,6 +1996,7 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
             addIdx = addIdx + 1
             local addBtn = CCS.AcquireAddAuraButton(scrollChild, addIdx)
             addBtn._bossKey = bossKey
+            hdr._addBtn = addBtn
             addBtn:ClearAllPoints()
             addBtn:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", INDENT + ROW_INDENT, y)
             addBtn:Show()

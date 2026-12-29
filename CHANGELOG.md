@@ -1,5 +1,9 @@
 # Custom Countdown Sounds
 
+## v0.8.8
+
+- Clicking a boss name or an ability slides its extra rows open and closed.
+
 ## v0.8.7
 
 - New look for the options window: carbon fiber panels, a faint brushed finish, and softer buttons and dropdowns.
