@@ -32,6 +32,7 @@ local entries = {
             { key = "wc_radiant_deluge",            label = "Radiant Deluge",               privateID = 1327752,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 10/10
             { key = "wc_shattering_descent",        label = "Shattering Descent",           privateID = 1311565,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 9/10, journal 1311557
             { key = "wc_crystalline_collision",     label = "Crystalline Collision",        privateID = 1310229,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 2/10
+            { key = "wc_azerite_chunk",             label = "Azerite Chunk",                privateID = 1332558,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- Heroic 2/10, carrying a chunk, 15s
         },
     },
     {
@@ -117,6 +118,8 @@ local entries = {
             { key = "wc_hunger_star",               label = "Hunger: Star",                 privateID = 1327119,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- wants a "large" sound
             { key = "wc_hunger_entropy",            label = "Hunger: Entropy",              privateID = 1327159,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- wants a "solo" sound
             { key = "wc_hunger_mote",               label = "Hunger: Mote",                 privateID = 1327136,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- wants a "small" sound
+            { key = "wc_silent_oblivion",           label = "Silent Oblivion",              privateID = 1325658,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- Heroic 3/10, Mythic 3/10, magic silence 12s, raid-wide when not interrupted
+            { key = "wc_insatiable_cosmos",         label = "Insatiable Cosmos",            privateID = 1327997,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- Mythic 2/10, stun from failing the Hunger groups
         },
     },
     {
@@ -145,6 +148,7 @@ local entries = {
             { key = "wc_waves_of_agony",            label = "Waves of Agony",               privateID = 1321065,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 5/10, ~1 player, stacking area damage 10s
             { key = "wc_blinding_light",            label = "Blinding Light",               privateID = 1317550,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- Mythic 3/10, raid-wide disorient 10s
             { key = "wc_lightforce_barrage",        label = "Lightforce Barrage",           privateID = 1332573,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- Mythic 3/10, ~2 players, stacking dot 8s
+            { key = "wc_umbral_collapse",           label = "Umbral Collapse",              privateID = 1335119,                soundH = "file:dispel",                     soundM = "file:dispel", }, -- Mythic only, up to 4 players, magic dot + slow until dispelled
         },
     },
     {
@@ -179,9 +183,9 @@ local entries = {
             { key = "wc_null_fracture",             label = "Null Fracture",                privateID = 1323491,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 4/10, tank
             { key = "wc_eclipsed_verdict",          label = "Eclipsed Verdict",             privateID = 1323435,                soundH = "file:targeted",                 soundM = "file:targeted", }, -- logs 4/10
             { key = "wc_waning_twilight",           label = "Waning Twilight",              privateID = 1335361,                soundH = "file:move",                     soundM = "file:move", }, -- Mythic 10/10, in The Dark Eclipse without Unauthorized Access, -2% max health per 5s
-            { key = "wc_eclipsed_mote",             label = "Eclipsed Mote",                privateID = 1335390,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- Mythic 10/10, healing absorb
+            { key = "wc_eclipsed_mote",             label = "Eclipsed Spark",               privateID = 1335390,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- Mythic 10/10, healing absorb
             { key = "wc_dark_tethers",              label = "Dark Tethers",                 privateID = 1335607,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- Mythic 10/10, ~9 players per cast, no tooltip yet
-            { key = "wc_umbral_grasp",              label = "Umbral Grasp",                 privateID = 1335603,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- Mythic 10/10, ~9 players, 6s, no tooltip yet
+            { key = "wc_umbral_grasp",              label = "Umbral Grasp",                 privateID = 1335603,                soundH = "file:spread",                     soundM = "file:spread", }, -- Mythic 10/10, players without Lockdown, 6s, then forms Dark Tethers
             { key = "wc_mainframe_component",       label = "Mainframe Component",          privateID = 1324619,                soundH = "file:collect",                  soundM = "file:collect",                    soundRemove = "file:clear", }, -- not in our logs yet, collect on apply, clear on removal
         },
     },

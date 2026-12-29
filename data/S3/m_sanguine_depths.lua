@@ -12,7 +12,8 @@ CCS_Spells_Mplus_SanguineDepths = {
         journalInstanceID = 1189,
         journalEncounterID = 2388,
         abilities = {
-            { key = "sd_severing_smash",            label = "Severing Smash",                   privateID = {1320222, 1320229},     soundM = {"file:spread","file:4s"}, }, -- logs 6/6, 4s in logs, journal 319685
+            { key = "sd_severing_smash",            label = "Severing Smash",                   privateID = 1320222,                soundM = {"file:spread","file:4s"}, }, -- logs 6/6, 4s in logs, journal 319685
+            { key = "sd_severing_smash_dot",        label = "Severing Smash (dot)",             privateID = 1320229,                soundM = nil,                           advanced = true }, -- logs 7/7 (Dec 27+), 8s, lands when the 4s warning ends
             { key = "sd_severed_essence",           label = "Severed Essence",                  privateID = 1320211,                soundM = nil,                           advanced = true }, -- logs 6/6
             { key = "sd_coalesced_essence",         label = "Coalesced Essence",                privateID = 319687,                 soundM = nil,                           advanced = true }, -- logs 6/6, journal 319684
         },
@@ -55,7 +56,8 @@ CCS_Spells_Mplus_SanguineDepths = {
         journalInstanceID = 1189,
         journalEncounterID = 2407,
         abilities = {
-            { key = "sd_wicked_rush",               label = "Wicked Rush",                      privateID = {323845, 331415},       soundM = {"file:targeted","file:4,5s"}, }, -- logs 6/6, 4.6s in logs (tooltip says 10s)
+            { key = "sd_wicked_rush",               label = "Wicked Rush",                      privateID = 323845,                 soundM = {"file:targeted","file:4,5s"}, }, -- logs 6/6, 4.6s in logs (tooltip says 10s)
+            { key = "sd_wicked_rush_dot",           label = "Wicked Rush (dot)",                privateID = 331415,                 soundM = nil,                           advanced = true }, -- logs 7/7 (Dec 27+), lands when the 4.6s warning ends
         },
     },
 
@@ -73,7 +75,8 @@ CCS_Spells_Mplus_SanguineDepths = {
             { key = "sd_animated_weapon",           label = "Animated Weapon",                  privateID = 1331767,                soundM = nil,                           advanced = true }, -- logs 6/6
             { key = "sd_wrack_soul",                label = "Wrack Soul",                       privateID = 321038,                 soundM = nil,                           advanced = true }, -- logs 6/6
             { key = "sd_paper_cuts",                label = "Paper Cuts",                       privateID = 1322559,                soundM = nil,                           advanced = true }, -- logs 6/6
-            { key = "sd_umbral_eruption",           label = "Umbral Eruption",                  privateID = {1322101, 1322104},     soundM = {"file:spread","file:3,5s"}, }, -- logs 6/6, 3.5s in logs (tooltip says 10s)
+            { key = "sd_umbral_eruption",           label = "Umbral Eruption",                  privateID = 1322101,                soundM = {"file:spread","file:3,5s"}, }, -- logs 6/6, 3.5s in logs (tooltip says 10s)
+            { key = "sd_umbral_eruption_dot",       label = "Umbral Eruption (dot)",            privateID = 1322104,                soundM = nil,                           advanced = true }, -- logs 7/7 (Dec 27+), 8s, lands when the 3.5s warning ends
             { key = "sd_engorge",                   label = "Engorge",                          privateID = 1322120,                soundM = nil,                           advanced = true }, -- logs 6/6
             { key = "sd_severing_slice",            label = "Severing Slice",                   privateID = 322429,                 soundM = nil,                           advanced = true }, -- logs 6/6
             { key = "sd_bludgeoning_bashes",        label = "Bludgeoning Bashes",               privateID = 1322961,                soundM = nil,                           advanced = true }, -- logs 6/6

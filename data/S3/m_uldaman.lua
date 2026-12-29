@@ -27,6 +27,7 @@ CCS_Spells_Mplus_Uldaman = {
         journalEncounterID = 2487,
         abilities = {
             { key = "ul_grounding_brand",           label = "Grounding Brand",                  privateID = 1329322,                soundM = nil,                           advanced = true }, -- logs 6/6
+            { key = "ul_megashock",                 label = "Megashock",                        privateID = 1329644,                soundM = nil,                           advanced = true }, -- logs 2/7 (Dec 27+), stun 5s, +50% damage taken
         },
     },
 
@@ -38,9 +39,11 @@ CCS_Spells_Mplus_Uldaman = {
         journalInstanceID = 1197,
         journalEncounterID = 2484,
         abilities = {
-            { key = "ul_radiant_ejection",          label = "Radiant Ejection",                 privateID = {1329831, 1329847},     soundM = {"file:targeted","file:4s"}, }, -- logs 6/6, 4s in logs (tooltip says 10s)
+            { key = "ul_radiant_ejection",          label = "Radiant Ejection",                 privateID = 1329831,                soundM = {"file:targeted","file:4s"}, }, -- logs 6/6, 4s in logs (tooltip says 10s)
+            { key = "ul_radiant_ejection_dot",      label = "Radiant Ejection (dot)",           privateID = 1329847,                soundM = nil,                           advanced = true }, -- logs 7/7 (Dec 27+), 12s, lands when the 4s warning ends
             { key = "ul_resonating_orbs",           label = "Resonating Orbs",                  privateID = 372652,                 soundM = nil,                           advanced = true }, -- logs 5/6, journal 372623
-            { key = "ul_rising_instability",        label = "Rising Instability",               privateID = 1335656,                soundM = nil,                           advanced = true }, -- tooltip only, new Dec 22, +15% Sanitizing Pulse damage taken, stacks
+            { key = "ul_rising_instability",        label = "Rising Instability",               privateID = 1335656,                soundM = nil,                           advanced = true }, -- logs 7/7 (Dec 27+), new Dec 22, +15% Sanitizing Pulse damage taken, stacks
+            { key = "ul_titanic_residue",           label = "Titanic Residue",                  privateID = 1336756,                soundM = nil,                           advanced = true }, -- logs 6/7 (Dec 27+), new Dec 22, ground zone, -50% damage done + dot 15s
         },
     },
 
@@ -83,11 +86,12 @@ CCS_Spells_Mplus_Uldaman = {
             { key = "ul_withering_stone",           label = "Withering Stone",                  privateID = 1328345,                soundM = nil,                           advanced = true }, -- logs 6/6
             { key = "ul_venom_spit",                label = "Venom Spit",                       privateID = 1328072,                soundM = nil,                           advanced = true }, -- logs 6/6
             { key = "ul_stone_seal",                label = "Stone Seal",                       privateID = 1328347,                soundM = nil,                           advanced = true }, -- logs 6/6
-            { key = "ul_calcifying_gaze",           label = "Calcifying Gaze",                  privateID = {1327920, 1335527},     soundM = "file:slow", }, -- logs 6/6 (1327920), stacking slow instead of a root since Dec 22, 1335527 from the tooltip (check that it doesn't play twice)
+            { key = "ul_calcifying_gaze",           label = "Calcifying Gaze",                  privateID = 1335527,                soundM = "file:slow", }, -- logs 7/7 (Dec 27+), stacking slow since Dec 22 (was a root, 1327920, gone from the logs)
             { key = "ul_grounding_brand_trash",     label = "Grounding Brand (trash)",          privateID = 1327881,                soundM = nil,                           advanced = true }, -- logs 6/6
             { key = "ul_brutal_clubbing",           label = "Brutal Clubbing",                  privateID = 1328025,                soundM = nil,                           advanced = true }, -- logs 6/6
             { key = "ul_calcified",                 label = "Calcified",                        privateID = 1327962,                soundM = nil,                           advanced = true }, -- logs 2/6
-            { key = "ul_rising_instability_trash",  label = "Rising Instability (trash)",       privateID = 1335655,                soundM = nil,                           advanced = true }, -- tooltip only, new Dec 22, Refti Custodian, +15% Sanitizing Pulse damage taken, stacks
+            { key = "ul_rising_instability_trash",  label = "Rising Instability (trash)",       privateID = 1335655,                soundM = nil,                           advanced = true }, -- logs 7/7 (Dec 27+), new Dec 22, Refti Custodian, +15% Sanitizing Pulse damage taken, stacks
+            { key = "ul_blessing_of_tyr",           label = "Blessing of Tyr",                  privateID = 1328726,                soundM = nil,                           advanced = true }, -- logs 7/7 (Dec 27+), dot inside the zone
         },
     },
 }

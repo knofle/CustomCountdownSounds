@@ -4,6 +4,12 @@
 
 - Uldaman: Calcifying Gaze now plays "slow" instead of "root", matching the December 22 PTR changes.
 - Uldaman: added Rising Instability on Sentinel Talondras and trash, off by default.
+- Fixed sounds and countdowns playing twice on Radiant Ejection (Uldaman) and on Severing Smash, Wicked Rush and Umbral Eruption (Sanguine Depths).
+- Iron Docks, The Stonecore, Thraegar's Stand and The Underrot: abilities now come from PTR logs, including trash. Targeted mechanics play a sound by default, the rest are off by default.
+- Uldaman: added Titanic Residue, Megashock and Blessing of Tyr, off by default.
+- The Oracle: added Umbral Collapse (Mythic), plays "dispel".
+- Echo of Archaedas: Umbral Grasp (Mythic) now plays "spread". Eclipsed Mote is renamed to Eclipsed Spark.
+- The Worldcore: added Azerite Chunk, Silent Oblivion and Insatiable Cosmos, off by default.
 
 ## v0.9.0-alpha5
 
