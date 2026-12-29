@@ -1,6 +1,6 @@
 # Custom Countdown Sounds
 
-## v0.8.6
+## v0.8.7
 
 - New look for the options window: carbon fiber panels, a faint brushed finish, and softer buttons and dropdowns.
 - Buttons, tabs and dropdowns now share one hover and selected style, and the selected raid or dungeon is tinted in its own color.
@@ -13,6 +13,9 @@
 - Tidier spacing: matching button sizes and gaps.
 - WoW: Forever: one countdown per ability instead of separate Heroic and Mythic ones, and testing an ability plays that countdown.
 - Kith'ix: the boss name now uses the same purple as its raid.
+
+## v0.8.6
+
 - Barrow Deeps (Forever): Snowdrift and Overflowing Mana now play "move" by default.
 - Hyjal Summit (Forever): Assimilation now plays "move", and Lunar Fire and Umbral Fire play "out" by default.
 
