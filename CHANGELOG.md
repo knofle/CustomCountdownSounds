@@ -5,6 +5,7 @@
 - New look for the options window: carbon fiber panels, a faint brushed finish, and softer buttons and dropdowns.
 - Buttons, tabs and dropdowns now share one hover and selected style, and the selected raid or dungeon is tinted in its own color.
 - Hovering an ability highlights its whole row and shows a speaker to test it.
+- New speaker icon that is easier to see.
 - Dropdown lists are flatter and easier to read: taller rows, the current choice is marked in gold, and a slimmer scrollbar.
 - Countdowns no longer have a tickbox: click one to turn it on or off. Abilities that are off fade back.
 - A banner shows the selected raid or dungeon with its art and how many of its abilities are on. "All" shows a blend of every raid or dungeon. Works on WoW: Forever too.
