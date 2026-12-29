@@ -25,13 +25,15 @@ local function makeFlatButton(parent, w, h, text)
     bg:SetAllPoints(); bg:SetColorTexture(0.15, 0.15, 0.15, 1)
     local border = CreateFrame("Frame", nil, b, "BackdropTemplate")
     border:SetAllPoints()
-    border:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    CCS.SetBox(border, { edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    CCS.KeepInside(border, bg)
     border:SetBackdropBorderColor(unpack(COL_BORDER))
     local fs = fstring(b, "OVERLAY", "GameFontNormalSmall")
     fs:SetPoint("CENTER"); fs:SetText(text)
     b._fs = fs; b._border = border
     local hl = b:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.08)
+    CCS.KeepInside(border, hl)
     return b
 end
 
@@ -162,7 +164,7 @@ local function makeCheckList(parent, w, h, title)
     local ROW_H = 16
     local box = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     box:SetSize(w, h)
-    box:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8",
+    CCS.SetBox(box, { bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     box:SetBackdropColor(0.05, 0.05, 0.05, 1)
     box:SetBackdropBorderColor(unpack(COL_BORDER))
@@ -372,7 +374,7 @@ local function build()
 
     local expFrame = CreateFrame("Frame", nil, panel, "BackdropTemplate")
     expFrame:SetSize(BOX_W, BOX_H)
-    expFrame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8",
+    CCS.SetBox(expFrame, { bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     expFrame:SetBackdropColor(0.05, 0.05, 0.05, 1)
     expFrame:SetBackdropBorderColor(unpack(COL_BORDER))
@@ -455,7 +457,7 @@ local function build()
     local impFrame = CreateFrame("Frame", nil, panel, "BackdropTemplate")
     impFrame:SetPoint("TOPLEFT", impLbl, "BOTTOMLEFT", 0, -4)
     impFrame:SetSize(BOX_W, BOX_H)
-    impFrame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8",
+    CCS.SetBox(impFrame, { bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     impFrame:SetBackdropColor(0.05, 0.05, 0.05, 1)
     impFrame:SetBackdropBorderColor(unpack(COL_BORDER))

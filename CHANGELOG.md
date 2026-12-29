@@ -3,6 +3,10 @@
 ## v0.9.0-alpha8
 
 - Clicking a boss name or an ability slides its extra rows open and closed.
+- Borders on dropdowns, countdown boxes, search boxes, sliders and buttons are now even on all sides at any scale.
+- Hovering an ability now also lights up its dropdown, countdown boxes and buttons a little.
+- The scroll wheel moves the list three rows at a time instead of two.
+- Fixed the dropdowns towards the bottom of the list sometimes showing a different font.
 
 ## v0.9.0-alpha7
 

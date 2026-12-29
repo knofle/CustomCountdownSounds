@@ -224,6 +224,7 @@ end
 local function styleButton(btn, label)
     local bg = btn:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints(); bg:SetColorTexture(0.06, 0.06, 0.06, 0.95)
+    CCS.KeepInside(btn, bg)
     CCS.AddSheen(btn, 0.09)
     CCS.StyleControl(btn)
     local fs = CCS._makeFontString(btn, "OVERLAY", "GameFontNormalSmall")
@@ -257,12 +258,13 @@ function CCS.AcquireAddAuraButton(parent, idx)
         local box = CreateFrame("Frame", nil, row, "BackdropTemplate")
         box:SetSize(74, h)
         box:SetPoint("LEFT", lbl, "RIGHT", 6, 0)
-        box:SetBackdrop({
+        CCS.SetBox(box, {
             bgFile   = "Interface\\Buttons\\WHITE8X8",
             edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1,
         })
         box:SetBackdropColor(0.05, 0.05, 0.05, 1)
         box:SetBackdropBorderColor(CCS.EDGE_REST, CCS.EDGE_REST, CCS.EDGE_REST, 1)
+        if CCS.CRISP_EDGES then CCS.KeepWhole(box) end
 
         local eb = CreateFrame("EditBox", nil, box)
         eb:SetAllPoints()

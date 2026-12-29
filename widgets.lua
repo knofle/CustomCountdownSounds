@@ -71,6 +71,7 @@ function CCS.AddSheen(frame, alpha, inset)
     local s = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
     s:SetPoint("TOPLEFT", inset, -inset); s:SetPoint("BOTTOMRIGHT", -inset, inset)
     CCS.SetFade(s, 1, 1, 1, 0, alpha)
+    CCS.KeepInside(frame, s)
 end
 
 -- Shared control look: every button, dropdown and tickbox uses these greys.
@@ -80,12 +81,101 @@ CCS.EDGE_DIM   = 0.18   -- disabled / locked
 CCS.HOVER_WASH = 0.07   -- white wash under the mouse
 CCS.ACCENT     = { 0.84, 0.66, 0.10 }   -- gold, for selected buttons
 
+-- Borders in whole screen pixels (CCS.CRISP_EDGES in newlook.lua). One UI unit is rarely
+-- a whole number of pixels, so a 1-unit border comes out 1px on some sides and 2px on
+-- others. Here the border is whole pixels, fills end exactly at its inner side, and
+-- controls get a whole-pixel size, so all of them look the same.
+local bordered = {}
+
+local function pinInside(f, tex, left, top, right, bottom)
+    tex:ClearAllPoints()
+    tex:SetPoint("TOPLEFT", f, "TOPLEFT", left, top)
+    tex:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", right, bottom)
+end
+
+local function wholeSize(f, ppu)
+    if f:GetNumPoints() > 1 then return end   -- stretched between anchors
+    local w, h = f:GetWidth(), f:GetHeight()
+    if w <= 0 or h <= 0 then return end
+    -- Round from the size it was given, not from an earlier rounding.
+    if not (f._ccsSetW and math.abs(w - f._ccsSetW) < 0.01) then f._ccsUnitW = w end
+    if not (f._ccsSetH and math.abs(h - f._ccsSetH) < 0.01) then f._ccsUnitH = h end
+    f._ccsSetW = math.max(1, math.floor(f._ccsUnitW * ppu + 0.5)) / ppu
+    f._ccsSetH = math.max(1, math.floor(f._ccsUnitH * ppu + 0.5)) / ppu
+    if math.abs(w - f._ccsSetW) > 0.001 or math.abs(h - f._ccsSetH) > 0.001 then
+        f._ccsSizing = true
+        f:SetSize(f._ccsSetW, f._ccsSetH)
+        f._ccsSizing = nil
+    end
+end
+
+local function fitBorder(f, force)
+    local _, screenH = GetPhysicalScreenSize()
+    local ppu = f:GetEffectiveScale() * screenH / 768   -- screen pixels per UI unit
+    if ppu <= 0 or (ppu == f._ccsEdgePpu and force ~= true) then return end
+    f._ccsEdgePpu = ppu
+    if f._ccsWhole then wholeSize(f, ppu) end
+    local px   = 1 / ppu
+    local line = math.max(1, math.floor(ppu + 0.5)) * px
+    -- A hair off: an edge exactly between two pixels could round either way.
+    local d = 0.03 * px
+    for _, e in ipairs(f._ccsBorders) do
+        e[1]:SetPoint("TOPLEFT", d, d);           e[1]:SetPoint("TOPRIGHT", d, d);           e[1]:SetHeight(line)
+        e[2]:SetPoint("BOTTOMLEFT", d, d);        e[2]:SetPoint("BOTTOMRIGHT", d, d);        e[2]:SetHeight(line)
+        e[3]:SetPoint("TOPLEFT", d, d - line);    e[3]:SetPoint("BOTTOMLEFT", d, d + line);  e[3]:SetWidth(line)
+        e[4]:SetPoint("TOPRIGHT", d, d - line);   e[4]:SetPoint("BOTTOMRIGHT", d, d + line); e[4]:SetWidth(line)
+    end
+    for _, tex in ipairs(f._ccsFills or {}) do
+        pinInside(f, tex, line + d, d - line, d - line, line + d)
+    end
+    local bar = f._ccsBar   -- the solid bar of a selected button, over its border
+    if bar then
+        bar:ClearAllPoints()
+        bar:SetPoint("BOTTOMLEFT", d, d)
+        if f._ccsBarSide then
+            bar:SetPoint("TOPLEFT", d, d)
+            bar:SetWidth(math.max(1, math.floor(3 * ppu + 0.5)) * px)
+        else
+            bar:SetPoint("BOTTOMRIGHT", d, d)
+            bar:SetHeight(math.max(1, math.floor(2 * ppu + 0.5)) * px)
+        end
+    end
+end
+
+-- After a scale change. Hidden ones are fitted when they show.
+function CCS.FitBorders()
+    for _, f in ipairs(bordered) do
+        if f:IsVisible() then fitBorder(f) end
+    end
+end
+
+-- A background of a bordered frame: ends where the border begins.
+function CCS.KeepInside(frame, tex)
+    if not CCS.CRISP_EDGES then return end
+    frame._ccsFills = frame._ccsFills or {}
+    table.insert(frame._ccsFills, tex)
+    if frame._ccsBorders then fitBorder(frame, true) end
+end
+
 -- 1px border from four textures. On the HIGHLIGHT layer it only shows on hover.
 local function addEdges(frame, layer, v)
     local e = {}
     for i = 1, 4 do
         e[i] = frame:CreateTexture(nil, layer)
         e[i]:SetColorTexture(v, v, v, 1)
+    end
+    if CCS.CRISP_EDGES then
+        if not frame._ccsBorders then
+            frame._ccsBorders = {}
+            bordered[#bordered + 1] = frame
+            frame:HookScript("OnShow", fitBorder)
+            frame:HookScript("OnSizeChanged", function(self)
+                if self._ccsWhole and not self._ccsSizing then fitBorder(self, true) end
+            end)
+        end
+        table.insert(frame._ccsBorders, e)
+        fitBorder(frame, true)
+        return e
     end
     e[1]:SetPoint("TOPLEFT");    e[1]:SetPoint("TOPRIGHT");    e[1]:SetHeight(1)
     e[2]:SetPoint("BOTTOMLEFT"); e[2]:SetPoint("BOTTOMRIGHT"); e[2]:SetHeight(1)
@@ -99,6 +189,34 @@ function CCS.SetEdgeColor(frame, r, g, b)
     for _, t in ipairs(frame._ccsEdges) do t:SetColorTexture(r, g or r, b or r, 1) end
 end
 
+-- Whole-pixel size for a control, whatever size it is given.
+local function keepWhole(frame)
+    frame._ccsWhole = true
+    if frame._ccsBorders then fitBorder(frame, true) end
+end
+CCS.KeepWhole = keepWhole
+
+-- Stands in for SetBackdrop on a flat box with a 1px border. The color functions of
+-- the backdrop keep working.
+function CCS.SetBox(frame, info)
+    if not CCS.CRISP_EDGES then frame:SetBackdrop(info); return end
+    frame:SetBackdrop(nil)
+    if frame._ccsEdges then return end
+    local fill
+    if info.bgFile then
+        fill = frame:CreateTexture(nil, "BACKGROUND")
+        CCS.KeepInside(frame, fill)
+    end
+    frame._ccsEdges = addEdges(frame, "BORDER", 0)
+    local er, eg, eb, ea = 0, 0, 0, 1
+    function frame:SetBackdropColor(r, g, b, a) if fill then fill:SetColorTexture(r, g, b, a or 1) end end
+    function frame:SetBackdropBorderColor(r, g, b, a)
+        er, eg, eb, ea = r, g, b, a or 1
+        for _, t in ipairs(self._ccsEdges) do t:SetColorTexture(er, eg, eb, ea) end
+    end
+    function frame:GetBackdropBorderColor() return er, eg, eb, ea end
+end
+
 -- Border plus hover for any Button. Replaces Blizzard's own highlight glow.
 function CCS.StyleControl(btn, rest)
     btn._ccsRest = rest or CCS.EDGE_REST
@@ -110,8 +228,10 @@ function CCS.StyleControl(btn, rest)
         hl:SetTexCoord(0, 1, 0, 1)
         hl:SetBlendMode("BLEND")
         hl:SetVertexColor(1, 1, 1, CCS.HOVER_WASH)
+        CCS.KeepInside(btn, hl)
     end
     addEdges(btn, "HIGHLIGHT", CCS.EDGE_HOVER)
+    if CCS.CRISP_EDGES then keepWhole(btn) end
 end
 
 -- Selected state: a colour tint with a solid bar, on the left for tabs and
@@ -121,11 +241,13 @@ function CCS.SetSelected(btn, on, isTab, r, g, b)
     if on and not btn._ccsTint then
         btn._ccsTint = btn:CreateTexture(nil, "BACKGROUND", nil, 4)
         btn._ccsTint:SetAllPoints()
+        CCS.KeepInside(btn, btn._ccsTint)
         local bar = btn:CreateTexture(nil, "ARTWORK")
         bar:SetPoint("BOTTOMLEFT")
         if isTab then bar:SetPoint("TOPLEFT"); bar:SetWidth(3)
         else          bar:SetPoint("BOTTOMRIGHT"); bar:SetHeight(2) end
-        btn._ccsBar = bar
+        btn._ccsBar, btn._ccsBarSide = bar, isTab
+        if btn._ccsBorders then fitBorder(btn, true) end
     end
     if btn._ccsTint then btn._ccsTint:SetShown(on); btn._ccsBar:SetShown(on) end
     if on then
@@ -170,7 +292,7 @@ local function CCS_GetOrCreatePopup()
     popup:SetBackdropColor(0.1, 0.1, 0.1, 0.97)
     popup:SetBackdropBorderColor(0.5, 0.5, 0.5, 1)
     if flat then
-        popup:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+        CCS.SetBox(popup, { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
         popup:SetBackdropColor(0.095, 0.095, 0.095, 1)
         popup:SetBackdropBorderColor(0.27, 0.27, 0.27, 1)
         if CCS.AddShadow then CCS.AddShadow(popup, 15, 0.5) end
@@ -479,7 +601,7 @@ end
 local function CCS_CreateDropdown(parent, width, height, fontSize)
     local btn = CreateFrame("Button", nil, parent, "BackdropTemplate")
     btn:SetSize(width or 120, height or 22)
-    btn:SetBackdrop({
+    CCS.SetBox(btn, {
         bgFile   = "Interface/Tooltips/UI-Tooltip-Background",
         edgeFile = "Interface/Buttons/WHITE8X8",
         edgeSize = 1,
@@ -492,11 +614,16 @@ local function CCS_CreateDropdown(parent, width, height, fontSize)
     local wash = btn:CreateTexture(nil, "HIGHLIGHT")
     wash:SetPoint("TOPLEFT", 1, -1); wash:SetPoint("BOTTOMRIGHT", -1, 1)
     wash:SetColorTexture(1, 1, 1, CCS.HOVER_WASH)
+    CCS.KeepInside(btn, wash)
+    if CCS.CRISP_EDGES then CCS.KeepWhole(btn) end
 
     local fontFace, _, fontFlags = GameFontHighlightSmall:GetFont()
     btn._label = btn:CreateFontString(nil, "OVERLAY")
     btn._labelSize = fontSize or 10   -- remembered so a custom font keeps this size
-    btn._label:SetFont(fontFace, btn._labelSize, fontFlags)
+    -- Our font right away: rows are also built after the one-time font pass.
+    if not (CCS.FONT_REGULAR and btn._label:SetFont(CCS.FONT_REGULAR, btn._labelSize, fontFlags)) then
+        btn._label:SetFont(fontFace, btn._labelSize, fontFlags)
+    end
     btn._label._ccsSize = btn._labelSize
     btn._label._ccsDefaultFace = fontFace
     btn._label._ccsDefaultFlags = fontFlags

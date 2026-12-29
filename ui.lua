@@ -154,6 +154,7 @@ local function setButtonBg(btn, r, g, b, a)
         local tex = btn:CreateTexture(nil, "BACKGROUND")
         tex:SetAllPoints()
         btn._bg = tex
+        CCS.KeepInside(btn, tex)
     end
     btn._bg:SetColorTexture(r, g, b, a or 1)
 end
@@ -174,7 +175,7 @@ local function stripButtonBorder(btn, isTab)
     CCS.AddSheen(btn, isTab and 0.05 or 0.09)
     CCS.StyleControl(btn, isTab and 0.16 or nil)
     if isTab then
-        if NEW then CCS.AddMutedCarbon(btn, 1) end   -- over the flat fill, under the sheen
+        if NEW then CCS.KeepInside(btn, CCS.AddMutedCarbon(btn, 1)) end   -- over the flat fill, under the sheen
         btn:HookScript("OnEnter", function(self) self:SetAlpha(1) end)
         btn:HookScript("OnLeave", function(self) self:SetAlpha(self._ccsSelected and 1 or 0.75) end)
     end
@@ -527,16 +528,15 @@ local CONTROL_H  = 20   -- every button and dropdown; leaves a 4px gap between r
 -- UnitID) share one stripe; the next ability gets the other.
 -- Only the odd stripe is tinted; the even one matches the base background (no
 -- texture shown), so it reads as a single faint alternating band.
-local ZEBRA_TINT = { 1, 1, 1, 0.022 }
-local function setZebra(r, idx)
-    if idx % 2 == 1 then
-        r.zebraL:SetColorTexture(unpack(ZEBRA_TINT))
-        r.zebraR:SetColorTexture(unpack(ZEBRA_TINT))
-        r.zebraL:Show(); r.zebraR:Show()
-    else
-        r.zebraL:Hide(); r.zebraR:Hide()
+local ZEBRA_ALPHA = 0.022
+-- amount: 0 none, 1 full; in between while a stripe fades over (newlook.lua).
+function CCS.SetStripe(r, amount)
+    for _, z in ipairs({ r.zebraL, r.zebraR }) do
+        if amount > 0 then z:SetColorTexture(1, 1, 1, ZEBRA_ALPHA * amount) end
+        z:SetShown(amount > 0)
     end
 end
+local function setZebra(r, idx) CCS.SetStripe(r, idx % 2) end
 CCS.ROW_HEIGHT = ROW_HEIGHT  -- custom_auras.lua sizes its row to match
 CCS.CONTROL_H  = CONTROL_H
 local DROPDOWN_HEIGHT       = CONTROL_H
@@ -752,6 +752,7 @@ local function acquireRow(scrollChild, idx)
         btn:SetSize(TEST_BTN_W, CONTROL_H)
         local bg = btn:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints(); bg:SetColorTexture(0.06, 0.06, 0.06, 0.95)
+        CCS.KeepInside(btn, bg)
         CCS.AddSheen(btn, 0.09)
         CCS.StyleControl(btn)
         local fs = makeFontString(btn, "OVERLAY", "GameFontNormalSmall")
@@ -868,6 +869,7 @@ local function acquireRow(scrollChild, idx)
     resetBtn:SetSize(NEW and 62 or 80, CONTROL_H)
     local resetBg = resetBtn:CreateTexture(nil, "BACKGROUND")
     resetBg:SetAllPoints(); resetBg:SetColorTexture(0.06, 0.06, 0.06, 0.95)
+    CCS.KeepInside(resetBtn, resetBg)
     CCS.AddSheen(resetBtn, 0.09)
     CCS.StyleControl(resetBtn)
     local resetFs = makeFontString(resetBtn, "OVERLAY", "GameFontNormalSmall")
@@ -888,7 +890,7 @@ local function acquireRow(scrollChild, idx)
         hLbl=hLbl, hCB=hCB, hDD=hDD, hNoLbl=hNoLbl, hValLbl=hValLbl,
         mLbl=mLbl, mCB=mCB, mDD=mDD, mNoLbl=mNoLbl, mValLbl=mValLbl,
         cdCB=cdCB, cdDD=cdDD, cdNoLbl=cdNoLbl, cdValLbl=cdValLbl,
-        resetBtn=resetBtn,
+        resetBtn=resetBtn, infoDD=infoDD,
         _ability=nil, _isMplus=false,
         _hDefaultCD=nil, _mDefaultCD=nil, _cdDefaultCD=nil,
         _hOver=nil, _mOver=nil, _cdOver=nil,
@@ -1734,6 +1736,7 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
     local sepIdx   = 0
     local addIdx   = 0
     local lastRaid = nil
+    local nameEnd  = nil  -- where the last boss name ended
     local divTopY  = nil
 
     local divider = acquireDivider(scrollChild)
@@ -1826,6 +1829,8 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
             y = y - 6
         end
 
+        -- Stripes start over at each boss, so opening one leaves the others alone.
+        if NEW then stripeIdx = 0 end
         hdrIdx = hdrIdx + 1
         local hdr = acquireHeader(scrollChild, hdrIdx)
         hdr:ClearAllPoints()
@@ -1902,15 +1907,18 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
         end
 
         if NEW then
-            CCS.StyleBossHeader(hdr, colorRGB(entry._color
+            local cr, cg, cb = colorRGB(entry._color
                 or (entry.section and entry.section:match("(|c%x%x%x%x%x%x%x%x)"))
-                or RAID_COLORS[entry.raid] or "|cffcccccc"))
+                or RAID_COLORS[entry.raid] or "|cffcccccc")
+            -- No upper border under another boss name or the column titles: both
+            -- end in a line of their own.
+            CCS.StyleBossHeader(hdr, cr, cg, cb, y ~= 0 and y ~= nameEnd)
             if BOSS_WIDE then CCS.SetBossStrip(hdr, portrait) end
             if BOSS_WIDE and CCS.IsForever then CCS.SetBossFace(hdr, bossKey) end
-            y = y - 2
         end
 
         hdr:Show(); y = y - SECTION_HEADER_H
+        nameEnd = y
 
         for _, ability in ipairs(entry.abilities) do
             local visible
@@ -2009,7 +2017,8 @@ local function rebindAll(scrollChild, totalWidth, leftW, isMplus)
             y = y - ROW_HEIGHT
         end
 
-        y = y - 8
+        -- New look: no gap, so the last stripe runs right up to the next boss name.
+        if not NEW then y = y - 8 end
 
         end  -- if entry.abilities
     end
@@ -2053,13 +2062,13 @@ local function makeMiniSlider(parent, opts)
 
     local s = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     s:SetSize(opts.width or 110, opts.height or 18)
-    s:SetBackdrop({ bgFile = "Interface/Buttons/WHITE8X8", edgeFile = "Interface/Buttons/WHITE8X8", edgeSize = 1 })
+    CCS.SetBox(s, { bgFile = "Interface/Buttons/WHITE8X8", edgeFile = "Interface/Buttons/WHITE8X8", edgeSize = 1 })
     s:SetBackdropColor(0.05, 0.05, 0.05, 1)
     s:SetBackdropBorderColor(CCS.EDGE_REST, CCS.EDGE_REST, CCS.EDGE_REST, 1)
     s:EnableMouse(true)
 
     local thumb = CreateFrame("Frame", nil, s, "BackdropTemplate")
-    thumb:SetBackdrop({ bgFile = "Interface/Buttons/WHITE8X8", edgeFile = "Interface/Buttons/WHITE8X8", edgeSize = 1 })
+    CCS.SetBox(thumb, { bgFile = "Interface/Buttons/WHITE8X8", edgeFile = "Interface/Buttons/WHITE8X8", edgeSize = 1 })
     thumb:SetBackdropColor(0.22, 0.22, 0.22, 1)
     thumb:SetBackdropBorderColor(0.45, 0.45, 0.45, 1)
     CCS.AddSheen(thumb, 0.09, 1)
@@ -2107,7 +2116,8 @@ local function makeMiniSlider(parent, opts)
         self:SetScript("OnUpdate", nil)
         if opts.onChange then opts.onChange(s._value, true) end
     end)
-    s:SetScript("OnSizeChanged", refresh)
+    s:HookScript("OnSizeChanged", refresh)
+    if CCS.CRISP_EDGES then CCS.KeepWhole(s) end
 
     s.refresh = refresh
     function s:SyncValue()
@@ -2494,6 +2504,7 @@ local function BuildCCSOptions(panel, isStandalone)
     CCS.StyleControl(chanToggle)   -- border set live in refreshChanStatus
     local toggleBg = chanToggle:CreateTexture(nil, "BACKGROUND")
     toggleBg:SetAllPoints(); toggleBg:SetColorTexture(0.06, 0.06, 0.06, 0.95)
+    CCS.KeepInside(chanToggle, toggleBg)
     CCS.AddSheen(chanToggle, 0.09, 1)
     local toggleFs = makeFontString(chanToggle, "OVERLAY", "GameFontNormalSmall")
     toggleFs:SetAllPoints(); toggleFs:SetJustifyH("CENTER"); toggleFs:SetJustifyV("MIDDLE")
@@ -2687,7 +2698,7 @@ local function BuildCCSOptions(panel, isStandalone)
     local searchBg = CreateFrame("Frame", nil, searchBox, "BackdropTemplate")
     searchBg:SetPoint("TOPLEFT", -5, 0); searchBg:SetPoint("BOTTOMRIGHT", 0, 0)
     searchBg:SetFrameLevel(math.max(0, searchBox:GetFrameLevel() - 1))
-    searchBg:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    CCS.SetBox(searchBg, { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     searchBg:SetBackdropColor(0.05, 0.05, 0.05, 1)
     searchBg:SetBackdropBorderColor(CCS.EDGE_REST, CCS.EDGE_REST, CCS.EDGE_REST, 1)
     if searchBox.Instructions then searchBox.Instructions:SetText("Search abilities...") end
@@ -3102,6 +3113,7 @@ local function BuildCCSOptions(panel, isStandalone)
 
     -- Wheel glide: ease toward goal a little each frame. Runs only while moving.
     local GLIDE_SPEED = 14   -- higher settles faster
+    local GLIDE_ROWS  = 3    -- rows per notch of the wheel
     local glide = CreateFrame("Frame", nil, scroll)
     glide:Hide()
     local pos, goal, lastSet = 0, 0, 0
@@ -3128,7 +3140,7 @@ local function BuildCCSOptions(panel, isStandalone)
             if not glide:IsShown() then pos, goal, lastSet = cur, cur, cur end
             -- Turning the wheel back reverses at once instead of finishing first.
             if (goal - pos) * delta > 0 then goal = pos end
-            goal = math.max(0, math.min(range, goal - delta * ROW_HEIGHT * 2))
+            goal = math.max(0, math.min(range, goal - delta * ROW_HEIGHT * GLIDE_ROWS))
             glide:Show()
             return
         end
