@@ -1,5 +1,10 @@
 # Custom Countdown Sounds
 
+## v0.8.6
+
+- Barrow Deeps (Forever): Snowdrift and Overflowing Mana now play "move" by default.
+- Hyjal Summit (Forever): Assimilation now plays "move", and Lunar Fire and Umbral Fire play "out" by default.
+
 ## v0.8.5
 
 - Barrow Deeps: the last bosses have abilities from Forever logs: Ravus and Darlissa, Del'lynar Songwood, Umbrinoth (new) and Sonya Darkhallow.
