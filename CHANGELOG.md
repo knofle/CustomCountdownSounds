@@ -15,7 +15,7 @@
 - The ability list scrolls smoothly with the mouse wheel.
 - Boss names have a picture of the boss on the right, where the dungeon journal has one. On WoW: Forever it is a portrait of the boss's model.
 - WoW: Forever: one countdown per ability instead of separate Heroic and Mythic ones, and testing an ability plays that countdown.
-- Barrow Deeps (Forever): reordered the bosses.
+- Barrow Deeps and Hyjal Summit (Forever): reordered the bosses.
 - Kith'ix: the boss name now uses the same purple as its raid.
 
 ## v0.8.6

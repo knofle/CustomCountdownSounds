@@ -7,7 +7,7 @@
 -- "logs N/M" = seen in N of M kills. Durations are from the logs; many are
 -- shorter than the tooltip because they get dispelled. Not verified as
 -- private auras yet. No journal IDs (Forever's journal data is hidden).
--- Bosses are in encounter ID order (3337-3349).
+-- Bosses are listed in this order in the window.
 -- Thin data so far: Council of Thorns and Nythus (2 kills), The Wild King (1 kill).
 
 -- WoW: Forever only.
@@ -32,6 +32,44 @@ local entries = {
         bossKey = "hs_gloomlurker",
         section = "|cff62d38dOld Gloomlurker|r",
         abilities = {}, -- logs 8/8: no boss debuffs on players
+    },
+    {
+        raid    = R,
+        boss    = "Gharalis the Abyssal",
+        bossKey = "hs_gharalis",
+        section = "|cff55c480Gharalis the Abyssal|r",
+        abilities = {
+            { key = "hs_reeking_miasma",            label = "Reeking Miasma",               privateID = 1298627,                soundH = "file:debuff",                   soundM = "file:debuff", }, -- logs 8/8, ~3 players, hurts nearby, can be washed off
+            { key = "hs_boiling_scream",            label = "Boiling Scream",               privateID = 1263086,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, raid-wide
+            { key = "hs_piercing_wail",             label = "Piercing Wail",                privateID = 1287735,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 7/8, raid stun 8s
+            { key = "hs_vicious_bite",              label = "Vicious Bite",                 privateID = 1263129,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, tank bleed 20s
+            { key = "hs_rotting_spit",              label = "Rotting Spit",                 privateID = 1263738,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 7/8, ground
+        },
+    },
+    {
+        raid    = R,
+        boss    = "Kathris the Haunted",
+        bossKey = "hs_kathris",
+        section = "|cff69d993Kathris the Haunted|r",
+        abilities = {
+            { key = "hs_soul_rip",                  label = "Soul Rip",                     privateID = {1286299, 1286298, 1269555}, soundH = {"file:targeted","file:5s"}, soundM = {"file:targeted","file:5s"}, }, -- logs 8/8, 5s then stun + Fragmented Soul, dispel hurts the dispeller
+            { key = "hs_tortured_mind",             label = "Tortured Mind",                privateID = 1289435,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, curse 12s
+            { key = "hs_shrouding_bolt",            label = "Shrouding Bolt",               privateID = 1269404,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, tank stacks 25s
+            { key = "hs_aura_of_fear",              label = "Aura of Fear",                 privateID = 1294620,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 7/8, fear 3s
+            { key = "hs_malady",                    label = "Malady",                       privateID = 1270427,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 4/8, raid-wide 5s
+            { key = "hs_shadow_vent",               label = "Shadow Vent",                  privateID = 1289433,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, ground
+        },
+    },
+    {
+        raid    = R,
+        boss    = "Ancient of Decay",
+        bossKey = "hs_ancient_decay",
+        section = "|cff58c884Ancient of Decay|r",
+        abilities = {
+            { key = "hs_mycosis",                   label = "Mycosis",                      privateID = 1258971,                soundH = "file:out",                      soundM = "file:out",                        soundRemove = "file:clear", }, -- logs 8/8, raid disease
+            { key = "hs_spore_scarred",             label = "Spore-Scarred",                privateID = 1258753,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, +20% nature damage taken
+            { key = "hs_rotting_breath",            label = "Rotting Breath",               privateID = 1258572,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, -25% healing taken, 30s
+        },
     },
     {
         raid    = R,
@@ -105,44 +143,6 @@ local entries = {
             { key = "hs_biting_chill",              label = "Biting Chill",                 privateID = 1289375,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, raid-wide
             { key = "hs_chilling_blade",            label = "Chilling Blade",               privateID = 1294273,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, ~2 players
             { key = "hs_pierce_armor",              label = "Pierce Armor",                 privateID = 1288908,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 7/8, tank, -75% armor 15s
-        },
-    },
-    {
-        raid    = R,
-        boss    = "Ancient of Decay",
-        bossKey = "hs_ancient_decay",
-        section = "|cff58c884Ancient of Decay|r",
-        abilities = {
-            { key = "hs_mycosis",                   label = "Mycosis",                      privateID = 1258971,                soundH = "file:out",                      soundM = "file:out",                        soundRemove = "file:clear", }, -- logs 8/8, raid disease
-            { key = "hs_spore_scarred",             label = "Spore-Scarred",                privateID = 1258753,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, +20% nature damage taken
-            { key = "hs_rotting_breath",            label = "Rotting Breath",               privateID = 1258572,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, -25% healing taken, 30s
-        },
-    },
-    {
-        raid    = R,
-        boss    = "Gharalis the Abyssal",
-        bossKey = "hs_gharalis",
-        section = "|cff55c480Gharalis the Abyssal|r",
-        abilities = {
-            { key = "hs_reeking_miasma",            label = "Reeking Miasma",               privateID = 1298627,                soundH = "file:debuff",                   soundM = "file:debuff", }, -- logs 8/8, ~3 players, hurts nearby, can be washed off
-            { key = "hs_boiling_scream",            label = "Boiling Scream",               privateID = 1263086,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, raid-wide
-            { key = "hs_piercing_wail",             label = "Piercing Wail",                privateID = 1287735,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 7/8, raid stun 8s
-            { key = "hs_vicious_bite",              label = "Vicious Bite",                 privateID = 1263129,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, tank bleed 20s
-            { key = "hs_rotting_spit",              label = "Rotting Spit",                 privateID = 1263738,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 7/8, ground
-        },
-    },
-    {
-        raid    = R,
-        boss    = "Kathris the Haunted",
-        bossKey = "hs_kathris",
-        section = "|cff69d993Kathris the Haunted|r",
-        abilities = {
-            { key = "hs_soul_rip",                  label = "Soul Rip",                     privateID = {1286299, 1286298, 1269555}, soundH = {"file:targeted","file:5s"}, soundM = {"file:targeted","file:5s"}, }, -- logs 8/8, 5s then stun + Fragmented Soul, dispel hurts the dispeller
-            { key = "hs_tortured_mind",             label = "Tortured Mind",                privateID = 1289435,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, curse 12s
-            { key = "hs_shrouding_bolt",            label = "Shrouding Bolt",               privateID = 1269404,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, tank stacks 25s
-            { key = "hs_aura_of_fear",              label = "Aura of Fear",                 privateID = 1294620,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 7/8, fear 3s
-            { key = "hs_malady",                    label = "Malady",                       privateID = 1270427,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 4/8, raid-wide 5s
-            { key = "hs_shadow_vent",               label = "Shadow Vent",                  privateID = 1289433,                soundH = nil,                               soundM = nil,                       advanced = true                     }, -- logs 8/8, ground
         },
     },
     {
