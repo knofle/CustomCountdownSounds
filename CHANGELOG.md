@@ -2,6 +2,17 @@
 
 ## v0.8.6
 
+- New look for the options window: carbon fiber panels, a faint brushed finish, and softer buttons and dropdowns.
+- Buttons, tabs and dropdowns now share one hover and selected style, and the selected raid or dungeon is tinted in its own color.
+- Hovering an ability highlights its whole row and shows a speaker to test it.
+- Dropdown lists are flatter and easier to read: taller rows, the current choice is marked in gold, and a slimmer scrollbar.
+- Countdowns no longer have a tickbox: click one to turn it on or off. Abilities that are off fade back.
+- A banner shows the selected raid or dungeon with its art and how many of its abilities are on. "All" shows a blend of every raid or dungeon. Works on WoW: Forever too.
+- All on / All off buttons switch warnings and countdowns together.
+- Sound output, volume, scale, Manual Timers, Profiles, Help and Defaults moved into a Settings button.
+- Tidier spacing: matching button sizes and gaps.
+- WoW: Forever: one countdown per ability instead of separate Heroic and Mythic ones, and testing an ability plays that countdown.
+- Kith'ix: the boss name now uses the same purple as its raid.
 - Barrow Deeps (Forever): Snowdrift and Overflowing Mana now play "move" by default.
 - Hyjal Summit (Forever): Assimilation now plays "move", and Lunar Fire and Umbral Fire play "out" by default.
 

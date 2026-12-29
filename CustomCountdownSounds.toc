@@ -19,6 +19,7 @@ Libs\LibDeflate\LibDeflate.lua
 sounds.lua
 core.lua
 widgets.lua
+newlook.lua
 ui.lua
 custom_auras.lua
 profiles_ui.lua
