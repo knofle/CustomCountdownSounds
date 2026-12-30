@@ -21,7 +21,7 @@ local BOX_H         = 91    -- paste box height
 local function makeFlatButton(parent, w, h, text)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(w, h)
-    local bg = b:CreateTexture(nil, "BACKGROUND")
+    local bg = CCS.NewTexture(b, nil, "BACKGROUND")
     bg:SetAllPoints(); bg:SetColorTexture(0.15, 0.15, 0.15, 1)
     local border = CreateFrame("Frame", nil, b, "BackdropTemplate")
     border:SetAllPoints()
@@ -31,7 +31,7 @@ local function makeFlatButton(parent, w, h, text)
     local fs = fstring(b, "OVERLAY", "GameFontNormalSmall")
     fs:SetPoint("CENTER"); fs:SetText(text)
     b._fs = fs; b._border = border
-    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    local hl = CCS.NewTexture(b, nil, "HIGHLIGHT")
     hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.08)
     CCS.KeepInside(border, hl)
     return b
@@ -283,7 +283,7 @@ local function build()
     panel:Hide()
 
     -- Darker band behind the profile selector (bottom set once expHeading exists).
-    local topBand = panel:CreateTexture(nil, "BACKGROUND", nil, 1)
+    local topBand = CCS.NewTexture(panel, nil, "BACKGROUND", nil, 1)
     topBand:SetColorTexture(0, 0, 0, 0.28)
 
     local title = fstring(panel, "ARTWORK", "GameFontNormalLarge")
@@ -362,7 +362,7 @@ local function build()
     topBand:SetPoint("BOTTOM",   expHeading, "BOTTOM", 0, -4)
 
     -- Thin light line along the band's bottom edge to reinforce the split.
-    local topBandLine = panel:CreateTexture(nil, "BACKGROUND", nil, 2)
+    local topBandLine = CCS.NewTexture(panel, nil, "BACKGROUND", nil, 2)
     topBandLine:SetColorTexture(1, 1, 1, 0.12)
     topBandLine:SetHeight(1)
     topBandLine:SetPoint("LEFT",  topBand, "BOTTOMLEFT",  0, 0)

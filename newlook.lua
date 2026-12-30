@@ -18,6 +18,7 @@ CCS.SMOOTH_SCROLL = true  -- true: the wheel glides the ability list; false: it 
 CCS.UNROLL = true         -- true: opening a boss or an ability slides its extra rows out; false: they just appear
 CCS.CRISP_TICKS = true    -- true: pixel-exact tickboxes; false: the older bordered ones
 CCS.CRISP_EDGES = true    -- true: pixel-exact borders on boxes and buttons; false: the older ones
+CCS.STEEL_BUTTONS = true  -- true: gunmetal tabs and top bar buttons, carbon around the tabs; false: carbon on the tabs
 CCS.SHOW_COUNTS = false   -- true: "3 of 4 on" and meters on boss headers and side tabs
 
 -- Column positions, from the left edge of a list row.
@@ -93,7 +94,7 @@ local function showTip(self)
 end
 
 local function addWash(btn)
-    local t = btn:CreateTexture(nil, "HIGHLIGHT")
+    local t = CCS.NewTexture(btn, nil, "HIGHLIGHT")
     t:SetAllPoints(); t:SetColorTexture(1, 1, 1, CCS.HOVER_WASH)
     return t
 end
@@ -102,7 +103,8 @@ local function addMeter(parent)
     local m = CreateFrame("StatusBar", nil, parent)
     m:SetHeight(3)
     m:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-    local bg = m:CreateTexture(nil, "BACKGROUND")
+    CCS.Unsnap(m:GetStatusBarTexture())
+    local bg = CCS.NewTexture(m, nil, "BACKGROUND")
     bg:SetAllPoints(); bg:SetColorTexture(0.2, 0.2, 0.2, 1)
     return m
 end
@@ -150,10 +152,11 @@ end
 function CCS.StyleTickbox(cb)
     if cb._ccsFill then return end
     cb._ccsUnits = cb:GetWidth()
-    cb._ccsEdge = cb:CreateTexture(nil, "BACKGROUND", nil, 0)
-    cb._ccsFill = cb:CreateTexture(nil, "BACKGROUND", nil, 1)
+    cb._ccsEdge = CCS.NewTexture(cb, nil, "BACKGROUND", nil, 0)
+    cb._ccsFill = CCS.NewTexture(cb, nil, "BACKGROUND", nil, 1)
     cb:SetCheckedTexture(CCS.MEDIA_DIR .. "tick")
     local tick = cb:GetCheckedTexture()
+    CCS.Unsnap(tick)
     tick:ClearAllPoints(); tick:SetAllPoints()
 
     local green, hover = false, false
@@ -199,9 +202,9 @@ local function CreateChip(parent, width, isSound)
     local f = CreateFrame("Frame", nil, parent)
     f:SetSize(width, CCS.CONTROL_H)
 
-    local bg = f:CreateTexture(nil, "BACKGROUND", nil, 0)
+    local bg = CCS.NewTexture(f, nil, "BACKGROUND", nil, 0)
     bg:SetAllPoints()
-    local tint = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+    local tint = CCS.NewTexture(f, nil, "BACKGROUND", nil, 1)
     tint:SetAllPoints()
 
     local toggle = CreateFrame(isSound and "Button" or "Frame", nil, f)
@@ -217,7 +220,7 @@ local function CreateChip(parent, width, isSound)
 
     local spk, tag
     if isSound then
-        spk = toggle:CreateTexture(nil, "ARTWORK")
+        spk = CCS.NewTexture(toggle, nil, "ARTWORK")
         spk:SetSize(15, 15); spk:SetPoint("CENTER", toggle, "CENTER", 1, 0)
     else
         tag = CCS._makeFontString(toggle, "ARTWORK", "GameFontNormalSmall")
@@ -225,7 +228,7 @@ local function CreateChip(parent, width, isSound)
     end
     f.tag = tag
 
-    local arrow = body:CreateTexture(nil, "ARTWORK")
+    local arrow = CCS.NewTexture(body, nil, "ARTWORK")
     arrow:SetTexture(CCS.MEDIA_DIR .. "down_arrow")
     arrow:SetSize(7, 10); arrow:SetPoint("RIGHT", body, "RIGHT", -6, 0)
     arrow:SetVertexColor(0.85, 0.85, 0.85, 1); arrow:Hide()
@@ -240,7 +243,7 @@ local function CreateChip(parent, width, isSound)
     end
 
     -- Green corner: changed from the default, or an extra that was switched on.
-    local mark = body:CreateTexture(nil, "OVERLAY")
+    local mark = CCS.NewTexture(body, nil, "OVERLAY")
     mark:SetSize(4, 4); mark:SetPoint("TOPRIGHT", body, "TOPRIGHT", -2, -2)
     mark:SetColorTexture(0.35, 0.8, 0.35, 1); mark:Hide()
 
@@ -310,7 +313,7 @@ local function setLift(f, on)
     local t = f._ccsLift
     if not t then
         if not on then return end
-        t = f:CreateTexture(nil, "BORDER", nil, 7)
+        t = CCS.NewTexture(f, nil, "BORDER", nil, 7)
         t:SetColorTexture(1, 1, 1, ROW_LIFT)
         local e = f._ccsEdges
         t:SetPoint("TOPLEFT",     e and e[1] or f._ccsEdge or f, "TOPLEFT")
@@ -335,7 +338,7 @@ function CCS.AttachChips(r, cdLabel)
     local play = CreateFrame("Button", nil, r.leftCell)
     play:SetSize(20, CCS.CONTROL_H)
     play:SetPoint("RIGHT", r.leftCell, "LEFT", CCS.WARN_X - 3, 0)
-    local tri = play:CreateTexture(nil, "ARTWORK")
+    local tri = CCS.NewTexture(play, nil, "ARTWORK")
     tri:SetTexture(CCS.MEDIA_DIR .. "speaker"); tri:SetSize(16, 16); tri:SetPoint("CENTER")
     tri:SetVertexColor(0.75, 0.75, 0.75, 1)
     play:SetScript("OnEnter", function(self) tri:SetVertexColor(1, 1, 1, 1); showTip(self) end)
@@ -482,7 +485,7 @@ local function addHeaderEdge(hdr, side)
     local e = CreateFrame("Frame", nil, hdr)   -- a frame, to stay above the pictures
     e:SetFrameLevel(hdr:GetFrameLevel() + 5)
     e:SetPoint(side .. "LEFT"); e:SetPoint(side .. "RIGHT")
-    e._line = e:CreateTexture(nil, "OVERLAY")
+    e._line = CCS.NewTexture(e, nil, "OVERLAY")
     e._line:SetAllPoints()
     return e
 end
@@ -492,11 +495,11 @@ function CCS.StyleBossHeader(hdr, r, g, b, top)
     if not hdr._bar then
         hdr._edge, hdr._edgeTop = addHeaderEdge(hdr, "BOTTOM"), addHeaderEdge(hdr, "TOP")
         CCS.AddMutedCarbon(hdr, -1)
-        hdr._base = hdr:CreateTexture(nil, "BACKGROUND", nil, 0)
+        hdr._base = CCS.NewTexture(hdr, nil, "BACKGROUND", nil, 0)
         hdr._base:SetAllPoints(); hdr._base:SetColorTexture(1, 1, 1, 0.035)
-        hdr._tint = hdr:CreateTexture(nil, "BACKGROUND", nil, 1)
+        hdr._tint = CCS.NewTexture(hdr, nil, "BACKGROUND", nil, 1)
         hdr._tint:SetAllPoints()
-        hdr._bar = hdr:CreateTexture(nil, "ARTWORK")
+        hdr._bar = CCS.NewTexture(hdr, nil, "ARTWORK")
         hdr._bar:SetPoint("TOPLEFT"); hdr._bar:SetPoint("BOTTOMLEFT"); hdr._bar:SetWidth(3)
         if CCS.SHOW_COUNTS then
             hdr._count = CCS._makeFontString(hdr, "ARTWORK", "GameFontHighlightSmall")
@@ -535,7 +538,7 @@ function CCS.SetBossStrip(hdr, file)
     if not s then
         s = {}
         for i = 1, 3 do   -- right to left, each one attached to the last
-            local t = hdr:CreateTexture(nil, "BACKGROUND", nil, 2)
+            local t = CCS.NewTexture(hdr, nil, "BACKGROUND", nil, 2)
             local to, edge, x = s[i - 1] or hdr, i == 1 and "RIGHT" or "LEFT", i == 1 and -8 or 0   -- 8: the scrollbar
             t:SetPoint("TOPRIGHT", to, "TOP" .. edge, x, 0)
             t:SetPoint("BOTTOMRIGHT", to, "BOTTOM" .. edge, x, 0)
@@ -656,7 +659,7 @@ function CCS.SetBossFace(hdr, bossKey)
     if not id then return end
     if not face then
         face = CreateFrame("Frame", nil, hdr)
-        face.tex = face:CreateTexture(nil, "ARTWORK")
+        face.tex = CCS.NewTexture(face, nil, "ARTWORK")
         face.tex:SetAllPoints()
         face.tex:SetAlpha(FACE_ALPHA)
         local fade = face:CreateMaskTexture()
@@ -958,10 +961,18 @@ end
 -- Brushed backing for the raid name strips inside the list (when several raids
 -- are shown) and the side tabs. Same finish as the banner, a shade lighter than the list.
 function CCS.AddPlainHeader(frame)
-    local base = frame:CreateTexture(nil, "BACKGROUND", nil, 0)
+    local base = CCS.NewTexture(frame, nil, "BACKGROUND", nil, 0)
     base:SetAllPoints(); base:SetColorTexture(0.13, 0.13, 0.13, 1)
     CCS.AddTiled(frame, "brushed", 512, 1):SetAlpha(0.5)
     CCS.AddSheen(frame, 0.05)
+end
+
+-- The panel around the side tabs: carbon, a little weaker than the title bar's.
+function CCS.AddTabPanel(frame)
+    if not CCS.STEEL_BUTTONS then CCS.AddPlainHeader(frame); return end
+    local base = CCS.NewTexture(frame, nil, "BACKGROUND", nil, -1)
+    base:SetAllPoints(); base:SetColorTexture(0.05, 0.05, 0.05, 1)
+    CCS.AddCarbon(frame):SetAlpha(0.8)
 end
 
 function CCS.CreateBanner(parent, edge, height)
@@ -971,12 +982,12 @@ function CCS.CreateBanner(parent, edge, height)
     b:SetHeight(height)
     -- No fill of its own: the window's brushed finish shows through.
 
-    local art = b:CreateTexture(nil, "BACKGROUND", nil, 3)
+    local art = CCS.NewTexture(b, nil, "BACKGROUND", nil, 3)
     art:SetPoint("TOPRIGHT"); art:SetPoint("BOTTOMRIGHT"); art:SetWidth(440)
-    local shade = b:CreateTexture(nil, "BACKGROUND", nil, 4)
+    local shade = CCS.NewTexture(b, nil, "BACKGROUND", nil, 4)
     shade:SetPoint("BOTTOMLEFT"); shade:SetPoint("BOTTOMRIGHT"); shade:SetHeight(height * 0.6)
     CCS.SetFade(shade, 0, 0, 0, 0.25, 0)
-    local line = b:CreateTexture(nil, "ARTWORK")
+    local line = CCS.NewTexture(b, nil, "ARTWORK")
     line:SetPoint("BOTTOMLEFT"); line:SetPoint("BOTTOMRIGHT")
     CCS.KeepLine(b, line, 1); line:SetColorTexture(0.3, 0.3, 0.3, 1)
 
@@ -988,7 +999,7 @@ function CCS.CreateBanner(parent, edge, height)
 
     local cols = CreateFrame("Frame", nil, parent)
     cols:SetPoint("TOPLEFT", b, "BOTTOMLEFT"); cols:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", edge, 0)
-    local cbg = cols:CreateTexture(nil, "BACKGROUND")
+    local cbg = CCS.NewTexture(cols, nil, "BACKGROUND")
     cbg:SetAllPoints(); cbg:SetColorTexture(0, 0, 0, 0.28)
     local function col(x, t)
         local fs = CCS._makeFontString(cols, "ARTWORK", "GameFontHighlightSmall")
@@ -1019,7 +1030,7 @@ function CCS.CreateBanner(parent, edge, height)
             local half = (a[3] - a[2]) * step / 440   -- half a slice, same zoom as a single picture
             local s = slices[i]
             if not s then
-                s = { b:CreateTexture(nil, "BACKGROUND", nil, 3), b:CreateTexture(nil, "BACKGROUND", nil, 3) }
+                s = { CCS.NewTexture(b, nil, "BACKGROUND", nil, 3), CCS.NewTexture(b, nil, "BACKGROUND", nil, 3) }
                 slices[i] = s
             end
             local mid  = -(n - i) * step        -- where this slice is strongest, from the right edge
@@ -1082,7 +1093,7 @@ function CCS.CreateSettingsPanel(win, width, height)
     catcher:SetAllPoints(win)
     catcher:SetFrameStrata("HIGH"); catcher:SetFrameLevel(119)
     catcher:EnableMouse(true); catcher:Hide()
-    local dim = catcher:CreateTexture(nil, "BACKGROUND")
+    local dim = CCS.NewTexture(catcher, nil, "BACKGROUND")
     dim:SetAllPoints(); dim:SetColorTexture(0, 0, 0, 0.4)
 
     local p = CreateFrame("Frame", nil, win, "BackdropTemplate")
@@ -1100,7 +1111,7 @@ function CCS.CreateSettingsPanel(win, width, height)
     p:Hide()
 
     function p.AddLine(y)
-        local l = p:CreateTexture(nil, "ARTWORK")
+        local l = CCS.NewTexture(p, nil, "ARTWORK")
         l:SetPoint("TOPLEFT", 14, y); l:SetPoint("TOPRIGHT", -14, y)
         CCS.KeepLine(p, l, 1); l:SetColorTexture(0.22, 0.22, 0.22, 1)
     end
@@ -1144,7 +1155,7 @@ local function buildPicker()
     catcher:EnableMouse(true); catcher:Hide()
     catcher:SetScript("OnMouseDown", function() p:Hide() end)
     if CCSStandaloneWindow then
-        local dim = catcher:CreateTexture(nil, "BACKGROUND")
+        local dim = CCS.NewTexture(catcher, nil, "BACKGROUND")
         dim:SetAllPoints(CCSStandaloneWindow); dim:SetColorTexture(0, 0, 0, 0.4)
         CCSStandaloneWindow:HookScript("OnHide", function() p:Hide() end)
     end
@@ -1153,7 +1164,7 @@ local function buildPicker()
     local head = CreateFrame("Frame", nil, p)
     head:SetPoint("TOPLEFT", 1, -1); head:SetPoint("TOPRIGHT", -1, -1); head:SetHeight(34)
     CCS.AddCarbon(head)
-    local icon = head:CreateTexture(nil, "ARTWORK")
+    local icon = CCS.NewTexture(head, nil, "ARTWORK")
     icon:SetSize(20, 20); icon:SetPoint("LEFT", head, "LEFT", 8, 0)
     icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     local search = CreateFrame("EditBox", nil, head, "BackdropTemplate")
@@ -1209,7 +1220,7 @@ local function buildPicker()
     local function addFilter(key, label, r, g, b)
         local f = CreateFrame("Button", nil, p)
         f:SetHeight(18)
-        local bg = f:CreateTexture(nil, "BACKGROUND")
+        local bg = CCS.NewTexture(f, nil, "BACKGROUND")
         bg:SetAllPoints(); bg:SetColorTexture(0.09, 0.09, 0.09, 1)
         CCS.KeepInside(f, bg)
         CCS.AddSheen(f, 0.09); CCS.StyleControl(f)
@@ -1258,16 +1269,16 @@ local function buildPicker()
         if c then return c end
         c = CreateFrame("Button", nil, list)
         c:SetHeight(20)
-        local bg = c:CreateTexture(nil, "BACKGROUND", nil, 0)
+        local bg = CCS.NewTexture(c, nil, "BACKGROUND", nil, 0)
         bg:SetAllPoints(); bg:SetColorTexture(0.12, 0.12, 0.12, 1)
-        local tint = c:CreateTexture(nil, "BACKGROUND", nil, 1)
+        local tint = CCS.NewTexture(c, nil, "BACKGROUND", nil, 1)
         tint:SetAllPoints()
         CCS.KeepInside(c, bg); CCS.KeepInside(c, tint)
-        local strip = c:CreateTexture(nil, "ARTWORK")
+        local strip = CCS.NewTexture(c, nil, "ARTWORK")
         strip:SetPoint("TOPLEFT"); strip:SetPoint("BOTTOMLEFT"); strip:SetWidth(2)
         local play = CreateFrame("Button", nil, c)
         play:SetSize(20, 20); play:SetPoint("RIGHT", c, "RIGHT", -1, 0)
-        local tri = play:CreateTexture(nil, "ARTWORK")
+        local tri = CCS.NewTexture(play, nil, "ARTWORK")
         tri:SetTexture(CCS.MEDIA_DIR .. "right_arrow"); tri:SetSize(11, 11); tri:SetPoint("CENTER")
         play:Hide()
         local tag = CCS._makeFontString(c, "ARTWORK", "GameFontDisableSmall")
@@ -1315,7 +1326,7 @@ local function buildPicker()
     track:SetWidth(6)
     track:SetPoint("TOPRIGHT", -2, -LIST_TOP); track:SetPoint("BOTTOMRIGHT", -2, LIST_B)
     track:EnableMouse(true)
-    local thumb = track:CreateTexture(nil, "ARTWORK")
+    local thumb = CCS.NewTexture(track, nil, "ARTWORK")
     thumb:SetColorTexture(0.5, 0.5, 0.5, 0.7); thumb:SetWidth(6)
 
     render = function()

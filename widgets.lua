@@ -12,6 +12,23 @@ end
 -- Textured look (shared with ui.lua)
 ------------------------------------------------------------
 
+-- WoW rounds every texture to the pixel grid by itself, on by default. Ours are already
+-- placed on whole pixels (CCS.CRISP_EDGES in newlook.lua), and rounding them twice makes
+-- borders uneven. Some UI addons turn it off for the whole game, which hides the problem.
+function CCS.Unsnap(tex)
+    if CCS.CRISP_EDGES and tex and tex.SetSnapToPixelGrid then
+        tex:SetSnapToPixelGrid(false)
+        tex:SetTexelSnappingBias(0)
+    end
+end
+
+-- Use this instead of frame:CreateTexture for everything in our windows.
+function CCS.NewTexture(frame, ...)
+    local tex = frame:CreateTexture(...)
+    CCS.Unsnap(tex)
+    return tex
+end
+
 -- Vertical fade of one colour, from alpha aBottom to alpha aTop.
 function CCS.SetFade(tex, r, g, b, aBottom, aTop)
     tex:SetColorTexture(1, 1, 1, 1)   -- gradient supplies the real colour/alpha
@@ -26,7 +43,7 @@ end
 -- tile covers. l/r/t/b push the edges outward past the frame (negative = inset).
 function CCS.AddTiled(frame, file, size, subLevel, l, r, t, b)
     l, r, t, b = l or 0, r or 0, t or 0, b or 0
-    local tex = frame:CreateTexture(nil, "BACKGROUND", nil, subLevel or 0)
+    local tex = CCS.NewTexture(frame, nil, "BACKGROUND", nil, subLevel or 0)
     tex:SetPoint("TOPLEFT",     frame, "TOPLEFT",     -l,  t)
     tex:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT",  r, -b)
     tex:SetTexture(CCS.MEDIA_DIR .. file, "REPEAT", "REPEAT")
@@ -53,22 +70,36 @@ end
 -- Carbon fiber panel: weave, light from above, shade below, thin top highlight.
 function CCS.AddCarbon(frame, l, r, t, b)
     local tex = CCS.AddTiled(frame, "carbon", 64, 0, l, r, t, b)
-    local hi = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
+    local hi = CCS.NewTexture(frame, nil, "BACKGROUND", nil, 1)
     hi:SetPoint("TOPLEFT", tex, "TOPLEFT"); hi:SetPoint("BOTTOMRIGHT", tex, "RIGHT")
     CCS.SetFade(hi, 1, 1, 1, 0, 0.05)
-    local lo = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
+    local lo = CCS.NewTexture(frame, nil, "BACKGROUND", nil, 1)
     lo:SetPoint("TOPLEFT", tex, "LEFT"); lo:SetPoint("BOTTOMRIGHT", tex, "BOTTOMRIGHT")
     CCS.SetFade(lo, 0, 0, 0, 0.30, 0)
-    local line = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
+    local line = CCS.NewTexture(frame, nil, "BACKGROUND", nil, 2)
     line:SetPoint("TOPLEFT", tex, "TOPLEFT"); line:SetPoint("TOPRIGHT", tex, "TOPRIGHT")
     line:SetHeight(1); line:SetColorTexture(1, 1, 1, 0.04)
     return tex
 end
 
+-- Smooth gunmetal for the buttons that sit on carbon (CCS.STEEL_BUTTONS in newlook.lua).
+-- Not for ones on a brushed background. Call it after the button got its border.
+local steelCount = 0
+function CCS.AddSteel(btn)
+    if not CCS.STEEL_BUTTONS then return end
+    local tex = CCS.AddTiled(btn, "gunmetal", 128, 1)
+    CCS.KeepInside(btn, tex)
+    -- Every button gets its own piece of the sheet, so neighbors don't look copied.
+    steelCount = steelCount + 1
+    tex.ScrollTo(steelCount * 37)
+    btn._ccsRest = 0.34   -- lighter border, to show against the metal
+    CCS.SetEdgeColor(btn, btn._ccsRest)
+end
+
 -- Soft sheen over a button's flat background.
 function CCS.AddSheen(frame, alpha, inset)
     inset = inset or 0
-    local s = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
+    local s = CCS.NewTexture(frame, nil, "BACKGROUND", nil, 2)
     s:SetPoint("TOPLEFT", inset, -inset); s:SetPoint("BOTTOMRIGHT", -inset, inset)
     CCS.SetFade(s, 1, 1, 1, 0, alpha)
     CCS.KeepInside(frame, s)
@@ -183,7 +214,7 @@ end
 local function addEdges(frame, layer, v)
     local e = {}
     for i = 1, 4 do
-        e[i] = frame:CreateTexture(nil, layer)
+        e[i] = CCS.NewTexture(frame, nil, layer)
         e[i]:SetColorTexture(v, v, v, 1)
     end
     if CCS.CRISP_EDGES then
@@ -228,7 +259,7 @@ function CCS.SetBox(frame, info, always)
     frame._ccsAlways = always
     local fill
     if info.bgFile then
-        fill = frame:CreateTexture(nil, "BACKGROUND")
+        fill = CCS.NewTexture(frame, nil, "BACKGROUND")
         CCS.KeepInside(frame, fill)
     end
     frame._ccsEdges = addEdges(frame, "BORDER", 0)
@@ -248,6 +279,7 @@ function CCS.StyleControl(btn, rest)
     btn:SetHighlightTexture("Interface\\Buttons\\WHITE8X8")
     local hl = btn:GetHighlightTexture()
     if hl then
+        CCS.Unsnap(hl)
         hl:ClearAllPoints(); hl:SetAllPoints()
         hl:SetTexCoord(0, 1, 0, 1)
         hl:SetBlendMode("BLEND")
@@ -263,10 +295,10 @@ end
 function CCS.SetSelected(btn, on, isTab, r, g, b)
     btn._ccsSelected = on and true or false
     if on and not btn._ccsTint then
-        btn._ccsTint = btn:CreateTexture(nil, "BACKGROUND", nil, 4)
+        btn._ccsTint = CCS.NewTexture(btn, nil, "BACKGROUND", nil, 4)
         btn._ccsTint:SetAllPoints()
         CCS.KeepInside(btn, btn._ccsTint)
-        local bar = btn:CreateTexture(nil, "ARTWORK")
+        local bar = CCS.NewTexture(btn, nil, "ARTWORK")
         bar:SetPoint("BOTTOMLEFT")
         if isTab then bar:SetPoint("TOPLEFT"); bar:SetWidth(3)
         else          bar:SetPoint("BOTTOMRIGHT"); bar:SetHeight(2) end
@@ -358,7 +390,7 @@ local function CCS_GetOrCreatePopup()
         searchBox:SetBackdrop(nil)
         searchBox:SetTextInsets(12, 12, 0, 0)
         searchHint:SetPoint("LEFT", searchBox, "LEFT", 12, 0)
-        local rule = searchBox:CreateTexture(nil, "ARTWORK")
+        local rule = CCS.NewTexture(searchBox, nil, "ARTWORK")
         rule:SetPoint("BOTTOMLEFT"); rule:SetPoint("BOTTOMRIGHT")
         rule:SetHeight(1); rule:SetColorTexture(0.2, 0.2, 0.2, 1)
     end
@@ -380,7 +412,7 @@ local function CCS_GetOrCreatePopup()
     track:SetBackdropColor(0.05, 0.05, 0.05, 1)
     track:SetBackdropBorderColor(0.3, 0.3, 0.3, 1)
 
-    local thumb = track:CreateTexture(nil, "OVERLAY")
+    local thumb = CCS.NewTexture(track, nil, "OVERLAY")
     thumb:SetColorTexture(0.5, 0.5, 0.5, 0.8)
     popup._thumb = thumb
     popup._track = track
@@ -564,7 +596,7 @@ local function CCS_GetOrCreatePopup()
         row._text:SetJustifyH("LEFT")
         if flat then
             local gr, gg, gb = unpack(CCS.ACCENT)
-            row._sel = row:CreateTexture(nil, "BACKGROUND")
+            row._sel = CCS.NewTexture(row, nil, "BACKGROUND")
             row._sel:SetAllPoints()
             if row._sel.SetGradient and CreateColor then
                 row._sel:SetColorTexture(1, 1, 1, 1)
@@ -572,24 +604,24 @@ local function CCS_GetOrCreatePopup()
             else
                 row._sel:SetColorTexture(gr, gg, gb, 0.18)
             end
-            row._bar = row:CreateTexture(nil, "ARTWORK")
+            row._bar = CCS.NewTexture(row, nil, "ARTWORK")
             row._bar:SetPoint("TOPLEFT"); row._bar:SetPoint("BOTTOMLEFT")
             row._bar:SetWidth(2); row._bar:SetColorTexture(gr, gg, gb, 1)
             row._tag = CCS._makeFontString(row, "OVERLAY", "GameFontDisableSmall")
             row._tag:SetText("default")
         end
-        local hl = row:CreateTexture(nil, "HIGHLIGHT")
+        local hl = CCS.NewTexture(row, nil, "HIGHLIGHT")
         hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.1)
         local prev = CreateFrame("Button", nil, row)
         prev:SetSize(PREV_W, ROW_H)
         prev:SetPoint("RIGHT", row, "RIGHT", -2, 0)
         -- Green wash on the speaker itself while hovered.
-        local prevHL = prev:CreateTexture(nil, "HIGHLIGHT")
+        local prevHL = CCS.NewTexture(prev, nil, "HIGHLIGHT")
         prevHL:SetAllPoints(); prevHL:SetColorTexture(0.4, 0.85, 0.4, 0.22)
         -- Speaker hover doesn't fire the row highlight; this fakes it.
-        local rowLit = row:CreateTexture(nil, "ARTWORK")
+        local rowLit = CCS.NewTexture(row, nil, "ARTWORK")
         rowLit:SetAllPoints(); rowLit:SetColorTexture(1, 1, 1, 0.1); rowLit:Hide()
-        local prevTex = prev:CreateTexture(nil, "ARTWORK")
+        local prevTex = CCS.NewTexture(prev, nil, "ARTWORK")
         prevTex:SetSize(PREV_W - 6, PREV_W - 6)
         prevTex:SetPoint("CENTER")
         prevTex:SetTexture(CCS.MEDIA_DIR .. "speaker")
@@ -635,7 +667,7 @@ local function CCS_CreateDropdown(parent, width, height, fontSize)
     btn:SetBackdropBorderColor(CCS.EDGE_REST, CCS.EDGE_REST, CCS.EDGE_REST, 1)
     CCS.AddSheen(btn, 0.07, 1)
     -- Hover wash; hidden while disabled or locked.
-    local wash = btn:CreateTexture(nil, "HIGHLIGHT")
+    local wash = CCS.NewTexture(btn, nil, "HIGHLIGHT")
     wash:SetPoint("TOPLEFT", 1, -1); wash:SetPoint("BOTTOMRIGHT", -1, 1)
     wash:SetColorTexture(1, 1, 1, CCS.HOVER_WASH)
     CCS.KeepInside(btn, wash)
@@ -659,7 +691,7 @@ local function CCS_CreateDropdown(parent, width, height, fontSize)
     btn._label:SetJustifyH("LEFT")
     btn._label:SetText("--")
 
-    local arrow = btn:CreateTexture(nil, "OVERLAY")
+    local arrow = CCS.NewTexture(btn, nil, "OVERLAY")
     arrow:SetTexture("Interface\\AddOns\\CustomCountdownSounds\\media\\down_arrow")
     arrow:SetSize(7, 10)
     arrow:SetPoint("RIGHT", btn, "RIGHT", -6, 0)

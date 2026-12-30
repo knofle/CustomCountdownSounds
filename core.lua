@@ -86,7 +86,6 @@ local dbDefaults = {
         throttleSeconds      = 0,     -- min gap before the same aura sound replays (0 = no limit)
     },
     global = {
-        seenDisclaimer1215 = false,   -- account-wide: one-time 12.1.5 notice
     },
 }
 

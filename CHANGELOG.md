@@ -1,5 +1,11 @@
 # Custom Countdown Sounds
 
+## v0.8.10
+
+- The raid and dungeon tabs are now smooth gunmetal on carbon fiber, and so are the Raid, Mythic+ and Settings buttons.
+- Fixed the pixel perfect borders only working when certain other UI addons were installed.
+- Removed the one-time notice about patch 12.1.5.
+
 ## v0.8.9
 
 - Fixed the pixel perfect borders and spacing breaking when resizing the window.

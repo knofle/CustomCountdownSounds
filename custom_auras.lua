@@ -222,7 +222,7 @@ end
 
 -- Shared look for the two small buttons on this row.
 local function styleButton(btn, label)
-    local bg = btn:CreateTexture(nil, "BACKGROUND")
+    local bg = CCS.NewTexture(btn, nil, "BACKGROUND")
     bg:SetAllPoints(); bg:SetColorTexture(0.06, 0.06, 0.06, 0.95)
     CCS.KeepInside(btn, bg)
     CCS.AddSheen(btn, 0.09)
