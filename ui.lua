@@ -151,7 +151,7 @@ end
 
 local function setButtonBg(btn, r, g, b, a)
     if not btn._bg then
-        local tex = btn:CreateTexture(nil, "BACKGROUND")
+        local tex = CCS.NewTexture(btn, nil, "BACKGROUND")
         tex:SetAllPoints()
         btn._bg = tex
         CCS.KeepInside(btn, tex)
@@ -175,7 +175,8 @@ local function stripButtonBorder(btn, isTab)
     CCS.AddSheen(btn, isTab and 0.05 or 0.09)
     CCS.StyleControl(btn, isTab and 0.16 or nil)
     if isTab then
-        if NEW then CCS.KeepInside(btn, CCS.AddMutedCarbon(btn, 1)) end   -- over the flat fill, under the sheen
+        CCS.AddSteel(btn)
+        if NEW and not CCS.STEEL_BUTTONS then CCS.KeepInside(btn, CCS.AddMutedCarbon(btn, 1)) end   -- over the flat fill, under the sheen
         btn:HookScript("OnEnter", function(self) self:SetAlpha(1) end)
         btn:HookScript("OnLeave", function(self) self:SetAlpha(self._ccsSelected and 1 or 0.75) end)
     end
@@ -218,7 +219,7 @@ local function stripCheckBorder(cb)
     if t then t:SetVertexColor(0.9, 0.9, 0.9, 1) end
 
     if not cb._ccsBg then
-        local bg = cb:CreateTexture(nil, "BACKGROUND")
+        local bg = CCS.NewTexture(cb, nil, "BACKGROUND")
         bg:SetAllPoints()
         bg:SetColorTexture(0, 0, 0, 1)
         cb._ccsBg = bg
@@ -743,16 +744,16 @@ local function acquireRow(scrollChild, idx)
 
     -- Zebra background, one per cell, on the lowest layer so content draws over
     -- it. Colour is set per rebind by the ability's stripe index.
-    local zebraL = leftCell:CreateTexture(nil, "BACKGROUND", nil, -8)
+    local zebraL = CCS.NewTexture(leftCell, nil, "BACKGROUND", nil, -8)
     zebraL:SetAllPoints(leftCell)
-    local zebraR = rightCell:CreateTexture(nil, "BACKGROUND", nil, -8)
+    local zebraR = CCS.NewTexture(rightCell, nil, "BACKGROUND", nil, -8)
     zebraR:SetAllPoints(rightCell)
 
     -- Test button (label set later per module).
     local function makeTestBtn(parent, tooltipText)
         local btn = CreateFrame("Button", nil, parent)
         btn:SetSize(TEST_BTN_W, CONTROL_H)
-        local bg = btn:CreateTexture(nil, "BACKGROUND")
+        local bg = CCS.NewTexture(btn, nil, "BACKGROUND")
         bg:SetAllPoints(); bg:SetColorTexture(0.06, 0.06, 0.06, 0.95)
         CCS.KeepInside(btn, bg)
         CCS.AddSheen(btn, 0.09)
@@ -809,7 +810,7 @@ local function acquireRow(scrollChild, idx)
     if plainWarn then warnNoLbl:SetPoint("LEFT", warnCB, "RIGHT", 6, 0)
     else              warnNoLbl:SetPoint("RIGHT", raidTestBtn, "LEFT", -4, 0) end
 
-    local icon = leftCell:CreateTexture(nil, "ARTWORK")
+    local icon = CCS.NewTexture(leftCell, nil, "ARTWORK")
     icon:SetSize(18, 18)
     icon:SetPoint("LEFT", leftCell, "LEFT", INDENT + ROW_INDENT, 0)
 
@@ -829,7 +830,7 @@ local function acquireRow(scrollChild, idx)
     lbl:SetJustifyH("LEFT"); lbl:SetJustifyV("MIDDLE")
     -- Expand arrow for the per-trigger sub-rows, in the gutter left of the
     -- spell icon so it lines up with the boss header arrows.
-    local chevron = lblFrame:CreateTexture(nil, "ARTWORK")
+    local chevron = CCS.NewTexture(lblFrame, nil, "ARTWORK")
     chevron:SetSize(8, 8)
     chevron:SetPoint("CENTER", lblFrame, "LEFT", (ARROW_X + ROW_INDENT) - ROW_LBL_LEFT, 0)
     chevron:SetVertexColor(0.44, 0.44, 0.44, 1)
@@ -869,7 +870,7 @@ local function acquireRow(scrollChild, idx)
     -- Only shown when the spell carries a custom warn or countdown override.
     local resetBtn = CreateFrame("Button", nil, rightCell)
     resetBtn:SetSize(NEW and 62 or 80, CONTROL_H)
-    local resetBg = resetBtn:CreateTexture(nil, "BACKGROUND")
+    local resetBg = CCS.NewTexture(resetBtn, nil, "BACKGROUND")
     resetBg:SetAllPoints(); resetBg:SetColorTexture(0.06, 0.06, 0.06, 0.95)
     CCS.KeepInside(resetBtn, resetBg)
     CCS.AddSheen(resetBtn, 0.09)
@@ -1512,7 +1513,7 @@ local function acquireHeader(scrollChild, idx)
         lbl:SetPoint("LEFT", frame, "LEFT", INDENT - HDR_LEFT, 0)
         frame._lbl = lbl
         -- Boss portrait on the line (shown only when one is known).
-        local portrait = frame:CreateTexture(nil, "ARTWORK")
+        local portrait = CCS.NewTexture(frame, nil, "ARTWORK")
         portrait:SetSize(BOSS_ICON, BOSS_ICON)
         if CCS.BOSS_ICONS == "right" then
             portrait:SetPoint("RIGHT", frame, "RIGHT", -17, 0)   -- in line with the Reset buttons
@@ -1523,13 +1524,13 @@ local function acquireHeader(scrollChild, idx)
         frame._portrait = portrait
         -- Expand arrow, sits just after the boss name. White with alpha, so it
         -- can be tinted to whatever colour the boss uses.
-        local arrow = frame:CreateTexture(nil, "ARTWORK")
+        local arrow = CCS.NewTexture(frame, nil, "ARTWORK")
         arrow:SetSize(10, 10)
         arrow:SetPoint("CENTER", frame, "LEFT", ARROW_X - HDR_LEFT, 0)
         arrow:Hide()
         frame._arrow = arrow
         -- hover highlight, same as the ability rows
-        local hl = frame:CreateTexture(nil, "HIGHLIGHT")
+        local hl = CCS.NewTexture(frame, nil, "HIGHLIGHT")
         hl:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 2)
         hl:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -4, 3)
         hl:SetColorTexture(1, 1, 1, CCS.HOVER_WASH)
@@ -1605,7 +1606,7 @@ end
 
 local function acquireSep(scrollChild, idx)
     if not _pool.seps[idx] then
-        local s = scrollChild:CreateTexture(nil, "BACKGROUND")
+        local s = CCS.NewTexture(scrollChild, nil, "BACKGROUND")
         _pool.seps[idx] = s
     end
     _pool.seps[idx]:SetHeight(CCS.Px(scrollChild, 1))
@@ -1640,7 +1641,7 @@ local function acquireSepStrip(scrollChild, idx)
     if not sh then
         -- BORDER sits just above BACKGROUND (the sep line), so the fade tucks
         -- against the line without covering row backgrounds.
-        sh = scrollChild:CreateTexture(nil, "BORDER")
+        sh = CCS.NewTexture(scrollChild, nil, "BORDER")
         sh:SetColorTexture(1, 1, 1, 1)   -- gradient supplies the real colour/alpha
         _pool.sepShadows[idx] = sh
     end
@@ -1671,7 +1672,7 @@ end
 
 local function acquireDivider(scrollChild)
     if not _pool.divider then
-        local d = scrollChild:CreateTexture(nil, "BACKGROUND")
+        local d = CCS.NewTexture(scrollChild, nil, "BACKGROUND")
         d:SetColorTexture(0.3, 0.3, 0.3, 0.8)
         d:SetWidth(1)
         _pool.divider = d
@@ -2336,61 +2337,6 @@ local function BuildCCSOptions(panel, isStandalone)
         end
     end)
 
-    -- One-time 12.1.5 disclaimer. Auto-shows the first time the window is opened
-    -- on interface 120105 (patch 12.1.5) and never again (saved account-wide),
-    -- and never on any other version.
-    local disclaimer = CreateFrame("Frame", nil, panel, "BackdropTemplate")
-    disclaimer:SetSize(460, 300)
-    disclaimer:SetPoint("CENTER", panel, "CENTER", 0, 0)
-    disclaimer:SetFrameStrata("FULLSCREEN_DIALOG")
-    disclaimer:SetFrameLevel(410)
-    disclaimer:SetBackdrop({
-        bgFile   = "Interface\\Buttons\\WHITE8x8",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = 12, insets = { left=4, right=4, top=4, bottom=4 },
-    })
-    disclaimer:SetBackdropColor(0.06, 0.06, 0.06, 1)
-    disclaimer:SetBackdropBorderColor(0.8, 0.6, 0.1, 1)
-    disclaimer:EnableMouse(true)
-    disclaimer:Hide()
-
-    local disTitle = makeFontString(disclaimer, "OVERLAY", "GameFontNormalLarge")
-    disTitle:SetPoint("TOP", disclaimer, "TOP", 0, -14)
-    disTitle:SetText("|cffFFD100A note about patch 12.1.5|r")
-
-    local disText = makeFontString(disclaimer, "ARTWORK", "GameFontHighlight")
-    disText:SetPoint("TOPLEFT",  disclaimer, "TOPLEFT",  18, -44)
-    disText:SetPoint("TOPRIGHT", disclaimer, "TOPRIGHT", -18, -44)
-    disText:SetJustifyH("LEFT"); disText:SetJustifyV("TOP")
-    disText:SetWordWrap(true); disText:SetSpacing(3)
-    disText:SetText(table.concat({
-        "In patch 12.1.5, Blizzard restricted aura sound files to under five seconds. That limits part of what this addon was built for, since the longer spoken countdowns can no longer play.",
-        " ",
-        "The warning sounds still work as normal, several of the shorter countdowns are still useful, and the addon still gives you a clean way to set up per-aura warnings.",
-        " ",
-        "I'll keep the aura list updated for future seasons where I can. Some warnings may end up a little more generic, and if updates fall behind you may need to set manual timers for countdowns.",
-        " ",
-        "Thanks for using Custom Countdown Sounds.  - Knofle",
-    }, "\n"))
-
-    local disClose = CreateFrame("Button", nil, disclaimer, "UIPanelButtonTemplate")
-    disClose:SetSize(80, 22)
-    disClose:SetPoint("BOTTOM", disclaimer, "BOTTOM", 0, 12)
-    disClose:SetText("Close")
-    stripButtonBorder(disClose)
-    disClose:SetScript("OnClick", function() disclaimer:Hide() end)
-
-    -- Show once on 12.1.5 only. GetBuildInfo's 4th return is the interface number.
-    local function maybeShowDisclaimer()
-        if select(4, GetBuildInfo()) ~= 120105 then return end
-        local g = CCS.GetGlobal()
-        if g.seenDisclaimer1215 then return end
-        g.seenDisclaimer1215 = true
-        disclaimer:Show()
-        disclaimer:Raise()
-    end
-    CCS._maybeShowDisclaimer = maybeShowDisclaimer
-
     -- Invisible container for a label and its controls
     local function makeGroupBox(parent, anchor, anchorPt, xOff, yOff, selfPt)
         local box = CreateFrame("Frame", nil, parent)
@@ -2409,11 +2355,11 @@ local function BuildCCSOptions(panel, isStandalone)
     raidBtn:SetSize(50, 20)
     if NEW then raidBtn:SetPoint("LEFT", moduleBox, "LEFT", 0, 0)
     else        raidBtn:SetPoint("LEFT", moduleLbl, "RIGHT", 8, 0) end
-    raidBtn:SetText("Raid"); stripButtonBorder(raidBtn)
+    raidBtn:SetText("Raid"); stripButtonBorder(raidBtn); CCS.AddSteel(raidBtn)
     addTooltip(raidBtn, "Raid Module", "Switch to raid spell data.")
     local mplusBtn = CreateFrame("Button", nil, moduleBox, "UIPanelButtonTemplate")
     mplusBtn:SetSize(60, 20); mplusBtn:SetPoint("LEFT", raidBtn, "RIGHT", GAP, 0)
-    mplusBtn:SetText("Mythic+"); stripButtonBorder(mplusBtn)
+    mplusBtn:SetText("Mythic+"); stripButtonBorder(mplusBtn); CCS.AddSteel(mplusBtn)
     addTooltip(mplusBtn, "Mythic+ Module", "Switch to Mythic+ spell data.")
     -- auto-size module buttons and box; re-runs when the font changes
     local function sizeModuleBox()
@@ -2515,7 +2461,7 @@ local function BuildCCSOptions(panel, isStandalone)
     chanToggle:SetSize(34, 20)
     chanToggle:SetPoint("LEFT", chanDD, "RIGHT", GAP, 0)
     CCS.StyleControl(chanToggle)   -- border set live in refreshChanStatus
-    local toggleBg = chanToggle:CreateTexture(nil, "BACKGROUND")
+    local toggleBg = CCS.NewTexture(chanToggle, nil, "BACKGROUND")
     toggleBg:SetAllPoints(); toggleBg:SetColorTexture(0.06, 0.06, 0.06, 0.95)
     CCS.KeepInside(chanToggle, toggleBg)
     CCS.AddSheen(chanToggle, 0.09, 1)
@@ -2644,7 +2590,7 @@ local function BuildCCSOptions(panel, isStandalone)
     moduleBox:SetShown(CCS.MPLUS_ENABLED)
 
     -- Divider below top block
-    local topDivider = panel:CreateTexture(nil, "ARTWORK")
+    local topDivider = CCS.NewTexture(panel, nil, "ARTWORK")
     topDivider:SetColorTexture(0.35, 0.35, 0.35, 0.8)
     CCS.KeepLine(panel, topDivider, 1)
     topDivider:SetPoint("TOPLEFT",  topBlock, "BOTTOMLEFT",  -EDGE, 0)
@@ -2663,7 +2609,7 @@ local function BuildCCSOptions(panel, isStandalone)
         settingsBtn = CreateFrame("Button", nil, topBlock, "UIPanelButtonTemplate")
         settingsBtn:SetSize(72, CONTROL_H)
         settingsBtn:SetPoint("RIGHT", topBlock, "TOPRIGHT", -38, -14)
-        settingsBtn:SetText("Settings"); stripButtonBorder(settingsBtn)
+        settingsBtn:SetText("Settings"); stripButtonBorder(settingsBtn); CCS.AddSteel(settingsBtn)
         addTooltip(settingsBtn, "Settings", "Sound output, volume, scale, manual timers, profiles and help.")
         settings:SetPoint("TOPRIGHT", settingsBtn, "BOTTOMRIGHT", 0, -4)
         settings.AddLine(-122); settings.AddLine(-190)
@@ -2794,7 +2740,7 @@ local function BuildCCSOptions(panel, isStandalone)
     tabStrip:SetPoint("TOPLEFT", headerBar, "TOPRIGHT", 6 + GAP, 0)   -- 6 = window inset
     CCS.SetBox(tabStrip, { edgeFile="Interface\\Buttons\\WHITE8x8", edgeSize=1 }, true)
     tabStrip:SetBackdropBorderColor(0.015, 0.015, 0.015, 1)
-    if NEW then CCS.AddPlainHeader(tabStrip) else CCS.AddCarbon(tabStrip) end
+    if NEW then CCS.AddTabPanel(tabStrip) else CCS.AddCarbon(tabStrip) end
 
     local tabButtons = {}
 
@@ -2843,7 +2789,7 @@ local function BuildCCSOptions(panel, isStandalone)
             if dungeon.icon then
                 local ic = tab._icon
                 if not ic then
-                    ic = tab:CreateTexture(nil, "ARTWORK")
+                    ic = CCS.NewTexture(tab, nil, "ARTWORK")
                     ic:SetSize(TAB_ICON, TAB_ICON)
                     ic:SetPoint("LEFT", tab, "LEFT", 5, 0)
                     tab._icon = ic
@@ -2908,7 +2854,7 @@ local function BuildCCSOptions(panel, isStandalone)
     raidTabStrip:SetPoint("TOPLEFT", headerBar, "TOPRIGHT", 6 + GAP, 0)
     CCS.SetBox(raidTabStrip, { edgeFile="Interface\\Buttons\\WHITE8x8", edgeSize=1 }, true)
     raidTabStrip:SetBackdropBorderColor(0.015, 0.015, 0.015, 1)
-    if NEW then CCS.AddPlainHeader(raidTabStrip) else CCS.AddCarbon(raidTabStrip) end
+    if NEW then CCS.AddTabPanel(raidTabStrip) else CCS.AddCarbon(raidTabStrip) end
 
     local raidTabButtons = {}
 
@@ -2985,7 +2931,7 @@ local function BuildCCSOptions(panel, isStandalone)
             if raidIcon then
                 local ic = tab._icon
                 if not ic then
-                    ic = tab:CreateTexture(nil, "ARTWORK")
+                    ic = CCS.NewTexture(tab, nil, "ARTWORK")
                     ic:SetSize(TAB_ICON, TAB_ICON)
                     ic:SetPoint("LEFT", tab, "LEFT", 5, 0)
                     tab._icon = ic
@@ -3051,7 +2997,7 @@ local function BuildCCSOptions(panel, isStandalone)
     syncTabVisibility()
 
     -- Fixed divider under header bar (stays visible while scrolling)
-    local headerDivider = panel:CreateTexture(nil, "OVERLAY", nil, 7)
+    local headerDivider = CCS.NewTexture(panel, nil, "OVERLAY", nil, 7)
     headerDivider:SetColorTexture(0.35, 0.35, 0.35, 1)
     CCS.KeepLine(panel, headerDivider, 1)
     headerDivider:SetPoint("TOPLEFT",  headerBar, "BOTTOMLEFT",  -EDGE, 0)
@@ -3069,7 +3015,7 @@ local function BuildCCSOptions(panel, isStandalone)
     -- layer, and LIST_BRUSH is how much of the pattern shows (0 none, 1 full).
     local LIST_BRUSH = 0.4
     local listTop = 6 + TOP_BLOCK_H + HEADER_BAR_H + 1
-    local listBase = panel:CreateTexture(nil, "BACKGROUND", nil, 2)
+    local listBase = CCS.NewTexture(panel, nil, "BACKGROUND", nil, 2)
     listBase:SetPoint("TOPLEFT", 1, -listTop); listBase:SetPoint("BOTTOMRIGHT", -1, 1)
     listBase:SetColorTexture(0.1, 0.1, 0.1, 1)
     local listBg = CCS.AddTiled(panel, "brushed", 512, 3, -1, -1, -listTop, -1)
@@ -3089,12 +3035,12 @@ local function BuildCCSOptions(panel, isStandalone)
     sbTrack:SetFrameLevel(scroll:GetFrameLevel() + 10)   -- above the rows and boss names it overlaps
     sbTrack:SetPoint("TOPRIGHT",    scroll, "TOPRIGHT",    0, 0)
     sbTrack:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 0, 0)
-    local trackTex = sbTrack:CreateTexture(nil, "BACKGROUND")
+    local trackTex = CCS.NewTexture(sbTrack, nil, "BACKGROUND")
     trackTex:SetAllPoints(); trackTex:SetColorTexture(1, 1, 1, 0.04)
 
     local sbThumb = CreateFrame("Frame", nil, sbTrack)
     sbThumb:SetWidth(8); sbThumb:EnableMouse(true)
-    local thumbTex = sbThumb:CreateTexture(nil, "OVERLAY")
+    local thumbTex = CCS.NewTexture(sbThumb, nil, "OVERLAY")
     thumbTex:SetAllPoints(); thumbTex:SetColorTexture(0.5, 0.5, 0.5, 0.7)
 
     local function placeThumb()
@@ -3197,9 +3143,9 @@ local function BuildCCSOptions(panel, isStandalone)
     -- Row hover: one strip across both cells, moved to whichever row is under the
     -- mouse. Polled because the cells' own controls would swallow OnEnter/OnLeave;
     -- the row search only runs when the mouse or the list has moved off a row.
-    local rowHover = scrollChild:CreateTexture(nil, "BACKGROUND", nil, -6)
+    local rowHover = CCS.NewTexture(scrollChild, nil, "BACKGROUND", nil, -6)
     rowHover:SetColorTexture(1, 1, 1, 0.05); rowHover:Hide()
-    local rowMark = scrollChild:CreateTexture(nil, "BACKGROUND", nil, -5)
+    local rowMark = CCS.NewTexture(scrollChild, nil, "BACKGROUND", nil, -5)
     rowMark:SetColorTexture(CCS.EDGE_HOVER, CCS.EDGE_HOVER, CCS.EDGE_HOVER, 1)
     CCS.KeepLine(scrollChild, rowMark, 2, true); rowMark:Hide()
     local hoverRow, lastX, lastY, lastScroll
@@ -3223,7 +3169,7 @@ local function BuildCCSOptions(panel, isStandalone)
         -- Keep the row lit while its dropdown menu is open.
         if CCS_DropdownPopup and CCS_DropdownPopup:IsShown() then return end
         if CCSSoundPicker and CCSSoundPicker:IsShown() then return end
-        if not self:IsMouseOver() or covered(helpDialog) or covered(disclaimer)
+        if not self:IsMouseOver() or covered(helpDialog)
            or covered(confirmDialog) or covered(CCSProfilesWindow)
            or (settings and settings:IsShown()) then
             lastX = nil
@@ -3503,7 +3449,6 @@ local function BuildCCSOptions(panel, isStandalone)
             fullRebuild()
         end
         if CCS._syncSettingsBox then CCS._syncSettingsBox() end
-        maybeShowDisclaimer()
     end)
 
     return panel
@@ -3676,11 +3621,11 @@ local function CreateStandaloneWindow()
     -- Flat areas: faint brushed finish, a touch lighter under the title block
     -- and fading darker toward the bottom. Inset 1px to keep the outline clear.
     CCS.AddTiled(win, "brushed", 512, 1, -1, -1, -1, -1)
-    local shadeTop = win:CreateTexture(nil, "BACKGROUND", nil, 4)
+    local shadeTop = CCS.NewTexture(win, nil, "BACKGROUND", nil, 4)
     shadeTop:SetPoint("TOPLEFT", 1, -(6 + TOP_BLOCK_H)); shadeTop:SetPoint("TOPRIGHT", -1, -(6 + TOP_BLOCK_H))
     shadeTop:SetHeight(150)
     CCS.SetFade(shadeTop, 1, 1, 1, 0, 0.045)
-    local shadeBottom = win:CreateTexture(nil, "BACKGROUND", nil, 4)
+    local shadeBottom = CCS.NewTexture(win, nil, "BACKGROUND", nil, 4)
     shadeBottom:SetPoint("BOTTOMLEFT", 1, 1); shadeBottom:SetPoint("BOTTOMRIGHT", -1, 1)
     shadeBottom:SetHeight(225)
     CCS.SetFade(shadeBottom, 0, 0, 0, 0.42, 0)
@@ -3710,7 +3655,7 @@ local function CreateStandaloneWindow()
     handle:SetPoint("BOTTOM", win, "BOTTOM", 0, 2)
     handle:EnableMouse(true)
 
-    local handleTex = handle:CreateTexture(nil, "BACKGROUND")
+    local handleTex = CCS.NewTexture(handle, nil, "BACKGROUND")
     handleTex:SetAllPoints()
     handleTex:SetColorTexture(0.5, 0.5, 0.5, 0.3)
 
