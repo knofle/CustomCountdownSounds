@@ -13,10 +13,10 @@ end
 ------------------------------------------------------------
 
 -- WoW rounds every texture to the pixel grid by itself, on by default. Ours are already
--- placed on whole pixels (CCS.CRISP_EDGES in newlook.lua), and rounding them twice makes
+-- placed on whole pixels, and rounding them twice makes
 -- borders uneven. Some UI addons turn it off for the whole game, which hides the problem.
 function CCS.Unsnap(tex)
-    if CCS.CRISP_EDGES and tex and tex.SetSnapToPixelGrid then
+    if tex and tex.SetSnapToPixelGrid then
         tex:SetSnapToPixelGrid(false)
         tex:SetTexelSnappingBias(0)
     end
@@ -82,11 +82,10 @@ function CCS.AddCarbon(frame, l, r, t, b)
     return tex
 end
 
--- Smooth gunmetal for the buttons that sit on carbon (CCS.STEEL_BUTTONS in newlook.lua).
+-- Smooth gunmetal for the buttons that sit on carbon.
 -- Not for ones on a brushed background. Call it after the button got its border.
 local steelCount = 0
 function CCS.AddSteel(btn)
-    if not CCS.STEEL_BUTTONS then return end
     local tex = CCS.AddTiled(btn, "gunmetal", 128, 1)
     CCS.KeepInside(btn, tex)
     -- Every button gets its own piece of the sheet, so neighbors don't look copied.
@@ -112,7 +111,7 @@ CCS.EDGE_DIM   = 0.18   -- disabled / locked
 CCS.HOVER_WASH = 0.07   -- white wash under the mouse
 CCS.ACCENT     = { 0.84, 0.66, 0.10 }   -- gold, for selected buttons
 
--- Borders in whole screen pixels (CCS.CRISP_EDGES in newlook.lua). One UI unit is rarely
+-- Borders in whole screen pixels. One UI unit is rarely
 -- a whole number of pixels, so a 1-unit border comes out 1px on some sides and 2px on
 -- others. Here the border is whole pixels, fills end exactly at its inner side, and
 -- controls get a whole-pixel size, so all of them look the same.
@@ -175,7 +174,6 @@ end
 
 -- The whole number of screen pixels closest to this many units, in units.
 function CCS.Px(frame, units)
-    if not CCS.CRISP_EDGES then return units end
     local _, screenH = GetPhysicalScreenSize()
     local ppu = frame:GetEffectiveScale() * screenH / 768
     if ppu <= 0 then return units end
@@ -204,7 +202,6 @@ end
 
 -- A background of a bordered frame: ends where the border begins.
 function CCS.KeepInside(frame, tex)
-    if not CCS.CRISP_EDGES then return end
     frame._ccsFills = frame._ccsFills or {}
     table.insert(frame._ccsFills, tex)
     if frame._ccsBorders then fitBorder(frame, true) end
@@ -217,23 +214,16 @@ local function addEdges(frame, layer, v)
         e[i] = CCS.NewTexture(frame, nil, layer)
         e[i]:SetColorTexture(v, v, v, 1)
     end
-    if CCS.CRISP_EDGES then
-        if not frame._ccsBorders then
-            frame._ccsBorders = {}
-            bordered[#bordered + 1] = frame
-            frame:HookScript("OnShow", fitBorder)
-            frame:HookScript("OnSizeChanged", function(self)
-                if self._ccsWhole and not self._ccsSizing then fitBorder(self, true) end
-            end)
-        end
-        table.insert(frame._ccsBorders, e)
-        fitBorder(frame, true)
-        return e
+    if not frame._ccsBorders then
+        frame._ccsBorders = {}
+        bordered[#bordered + 1] = frame
+        frame:HookScript("OnShow", fitBorder)
+        frame:HookScript("OnSizeChanged", function(self)
+            if self._ccsWhole and not self._ccsSizing then fitBorder(self, true) end
+        end)
     end
-    e[1]:SetPoint("TOPLEFT");    e[1]:SetPoint("TOPRIGHT");    e[1]:SetHeight(1)
-    e[2]:SetPoint("BOTTOMLEFT"); e[2]:SetPoint("BOTTOMRIGHT"); e[2]:SetHeight(1)
-    e[3]:SetPoint("TOPLEFT");    e[3]:SetPoint("BOTTOMLEFT");  e[3]:SetWidth(1)
-    e[4]:SetPoint("TOPRIGHT");   e[4]:SetPoint("BOTTOMRIGHT"); e[4]:SetWidth(1)
+    table.insert(frame._ccsBorders, e)
+    fitBorder(frame, true)
     return e
 end
 
@@ -253,7 +243,6 @@ CCS.KeepWhole = keepWhole
 -- the backdrop keep working. always: refit it even while hidden, for frames whose
 -- OnShow is set later on.
 function CCS.SetBox(frame, info, always)
-    if not CCS.CRISP_EDGES then frame:SetBackdrop(info); return end
     frame:SetBackdrop(nil)
     if frame._ccsEdges then return end
     frame._ccsAlways = always
@@ -287,7 +276,7 @@ function CCS.StyleControl(btn, rest)
         CCS.KeepInside(btn, hl)
     end
     addEdges(btn, "HIGHLIGHT", CCS.EDGE_HOVER)
-    if CCS.CRISP_EDGES then keepWhole(btn) end
+    keepWhole(btn)
 end
 
 -- Selected state: a colour tint with a solid bar, on the left for tabs and
@@ -321,105 +310,59 @@ end
 
 local CCS_DropdownPopup
 
--- CCS.NEW_DROPDOWN (newlook.lua) picks the flat style. The older bordered one is
--- kept below and used when that is off. Both show the same number of rows.
 local MAX_VISIBLE = 13
-local function popupSizes()
-    if CCS.NEW_DROPDOWN then return 18, 4, 8, 26 end
-    return 16, 6, 14, 22
-end
+local ROW_H, PAD, SCROLL_W, SEARCH_H = 18, 4, 8, 26
 
 local function CCS_GetOrCreatePopup()
     if CCS_DropdownPopup then return CCS_DropdownPopup end
 
-    local flat = CCS.NEW_DROPDOWN
-    local ROW_H, PAD, SCROLL_W, SEARCH_H = popupSizes()
     local PREV_W   = 22
 
     local popup = CreateFrame("Frame", "CCS_DropdownPopup", UIParent, "BackdropTemplate")
     popup:SetFrameStrata("HIGH")
     popup:SetFrameLevel(200)
-    popup:SetBackdrop({
-        bgFile   = "Interface/Tooltips/UI-Tooltip-Background",
-        edgeFile = "Interface/Buttons/WHITE8X8",
-        edgeSize = 1,
-        insets   = { left=1, right=1, top=1, bottom=1 },
-    })
-    popup:SetBackdropColor(0.1, 0.1, 0.1, 0.97)
-    popup:SetBackdropBorderColor(0.5, 0.5, 0.5, 1)
-    if flat then
-        CCS.SetBox(popup, { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-        popup:SetBackdropColor(0.095, 0.095, 0.095, 1)
-        popup:SetBackdropBorderColor(0.27, 0.27, 0.27, 1)
-        if CCS.AddShadow then CCS.AddShadow(popup, 15, 0.5) end
-    end
+    CCS.SetBox(popup, { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    popup:SetBackdropColor(0.095, 0.095, 0.095, 1)
+    popup:SetBackdropBorderColor(0.27, 0.27, 0.27, 1)
+    if CCS.AddShadow then CCS.AddShadow(popup, 15, 0.5) end
     popup:Hide()
     popup._buttons = {}
     popup._owner   = nil
     popup._offset  = 0
 
-    local searchBox = CreateFrame("EditBox", nil, popup, "BackdropTemplate")
+    local searchBox = CreateFrame("EditBox", nil, popup)
     searchBox:SetHeight(SEARCH_H)
-    searchBox:SetPoint("TOPLEFT",  popup, "TOPLEFT",  PAD, -PAD)
-    searchBox:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -(PAD + SCROLL_W + 2), -PAD)
-    searchBox:SetBackdrop({
-        bgFile   = "Interface/Tooltips/UI-Tooltip-Background",
-        edgeFile = "Interface/Buttons/WHITE8X8",
-        edgeSize = 1,
-        insets   = { left=1, right=1, top=1, bottom=1 },
-    })
-    searchBox:SetBackdropColor(0.05, 0.05, 0.05, 1)
-    searchBox:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
     searchBox:SetFontObject("GameFontHighlightSmall")
-    searchBox:SetTextInsets(6, 6, 0, 0)
+    searchBox:SetTextInsets(12, 12, 0, 0)
     searchBox:SetAutoFocus(false)
     searchBox:SetMaxLetters(64)
     searchBox:Hide()
     popup._searchBox = searchBox
 
     local searchHint = searchBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    searchHint:SetPoint("LEFT",  searchBox, "LEFT",  6, 0)
+    searchHint:SetPoint("LEFT",  searchBox, "LEFT",  12, 0)
     searchHint:SetPoint("RIGHT", searchBox, "RIGHT", -6, 0)
     searchHint:SetJustifyH("LEFT")
     searchHint:SetText("Type to search...")
-    if flat then
-        -- No box of its own: a line under it separates it from the list.
-        searchBox:ClearAllPoints()
-        searchBox:SetPoint("TOPLEFT", popup, "TOPLEFT", 1, -1)
-        searchBox:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -1, -1)
-        searchBox:SetBackdrop(nil)
-        searchBox:SetTextInsets(12, 12, 0, 0)
-        searchHint:SetPoint("LEFT", searchBox, "LEFT", 12, 0)
-        local rule = CCS.NewTexture(searchBox, nil, "ARTWORK")
-        rule:SetPoint("BOTTOMLEFT"); rule:SetPoint("BOTTOMRIGHT")
-        rule:SetHeight(1); rule:SetColorTexture(0.2, 0.2, 0.2, 1)
-    end
+    -- No box of its own: a line under it separates it from the list.
+    searchBox:SetPoint("TOPLEFT", popup, "TOPLEFT", 1, -1)
+    searchBox:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -1, -1)
+    local rule = CCS.NewTexture(searchBox, nil, "ARTWORK")
+    rule:SetPoint("BOTTOMLEFT"); rule:SetPoint("BOTTOMRIGHT")
+    rule:SetHeight(1); rule:SetColorTexture(0.2, 0.2, 0.2, 1)
 
     local clipper = CreateFrame("Frame", nil, popup)
     clipper:SetPoint("BOTTOMRIGHT", popup, "BOTTOMRIGHT", -(PAD + SCROLL_W + 2), PAD)
     popup._clipper = clipper
 
-    local track = CreateFrame("Frame", nil, popup, "BackdropTemplate")
+    local track = CreateFrame("Frame", nil, popup)
     track:SetWidth(SCROLL_W)
     track:SetPoint("TOPRIGHT",    popup, "TOPRIGHT",    -PAD, -PAD)
     track:SetPoint("BOTTOMRIGHT", popup, "BOTTOMRIGHT", -PAD,  PAD)
-    track:SetBackdrop({
-        bgFile   = "Interface/Tooltips/UI-Tooltip-Background",
-        edgeFile = "Interface/Buttons/WHITE8X8",
-        edgeSize = 1,
-        insets   = { left=1, right=1, top=1, bottom=1 },
-    })
-    track:SetBackdropColor(0.05, 0.05, 0.05, 1)
-    track:SetBackdropBorderColor(0.3, 0.3, 0.3, 1)
-
     local thumb = CCS.NewTexture(track, nil, "OVERLAY")
-    thumb:SetColorTexture(0.5, 0.5, 0.5, 0.8)
+    thumb:SetColorTexture(0.47, 0.47, 0.47, 1)
     popup._thumb = thumb
     popup._track = track
-    if flat then
-        track:SetBackdrop(nil)
-        thumb:SetColorTexture(0.47, 0.47, 0.47, 1)
-    end
 
     local function UpdateThumb()
         local total   = popup._total or 0
@@ -433,12 +376,7 @@ local function CCS_GetOrCreatePopup()
         local frac   = (popup._offset or 0) / math.max(1, total - visible)
         thumb:SetHeight(thumbH)
         thumb:ClearAllPoints()
-        if flat then
-            thumb:SetWidth(3)
-            thumb:SetPoint("TOPRIGHT", track, "TOPRIGHT", -2, -(travel * frac))
-            return
-        end
-        thumb:SetPoint("TOPLEFT",  track, "TOPLEFT",  2, -(travel * frac))
+        thumb:SetWidth(3)
         thumb:SetPoint("TOPRIGHT", track, "TOPRIGHT", -2, -(travel * frac))
     end
 
@@ -453,32 +391,22 @@ local function CCS_GetOrCreatePopup()
             local row  = popup._buttons[i]
             local item = items[offset + i]
             if item then
-                row._text:ClearAllPoints()
-                row._text:SetPoint("LEFT", row._check, "RIGHT", 2, 0)
-                if wide then
-                    row._text:SetPoint("RIGHT", row, "RIGHT", -(PREV_W + 6), 0)
-                    row._prev:Show()
-                else
-                    row._text:SetPoint("RIGHT", row, "RIGHT", -4, 0)
-                    row._prev:Hide()
-                end
+                row._prev:SetShown(wide and true or false)
                 local label = item.label
-                if flat then
-                    -- "(default)" becomes a tag on the right, and the current
-                    -- sound gets a gold bar instead of a star.
-                    local bare = item.value == "__default__" and label:match("^(.*) %(default%)$")
-                    row._tag:SetShown(bare ~= nil and bare ~= false)
-                    if bare then
-                        label = bare
-                        row._tag:ClearAllPoints()
-                        row._tag:SetPoint("RIGHT", row, "RIGHT", wide and -(PREV_W + 8) or -8, 0)
-                    end
-                    row._text:ClearAllPoints()
-                    row._text:SetPoint("LEFT", row, "LEFT", 11, 0)
-                    if bare then        row._text:SetPoint("RIGHT", row._tag, "LEFT", -4, 0)
-                    elseif wide then    row._text:SetPoint("RIGHT", row, "RIGHT", -(PREV_W + 6), 0)
-                    else                row._text:SetPoint("RIGHT", row, "RIGHT", -4, 0) end
+                -- "(default)" becomes a tag on the right, and the current
+                -- sound gets a gold bar instead of a star.
+                local bare = item.value == "__default__" and label:match("^(.*) %(default%)$")
+                row._tag:SetShown(bare ~= nil and bare ~= false)
+                if bare then
+                    label = bare
+                    row._tag:ClearAllPoints()
+                    row._tag:SetPoint("RIGHT", row, "RIGHT", wide and -(PREV_W + 8) or -8, 0)
                 end
+                row._text:ClearAllPoints()
+                row._text:SetPoint("LEFT", row, "LEFT", 11, 0)
+                if bare then        row._text:SetPoint("RIGHT", row._tag, "LEFT", -4, 0)
+                elseif wide then    row._text:SetPoint("RIGHT", row, "RIGHT", -(PREV_W + 6), 0)
+                else                row._text:SetPoint("RIGHT", row, "RIGHT", -4, 0) end
                 row._text:SetText(label)
                 -- Pooled rows: set the face every time. If the custom font
                 -- isn't cached yet SetFont fails; fall back and retry shortly.
@@ -489,8 +417,7 @@ local function CCS_GetOrCreatePopup()
                     fontMissed = true
                 end
                 local current = item.value == (owner and owner._value)
-                row._check:SetText(current and not flat and "|cff00ff00*|r" or "")
-                if flat then row._sel:SetShown(current); row._bar:SetShown(current) end
+                row._sel:SetShown(current); row._bar:SetShown(current)
                 row:ClearAllPoints()
                 row:SetPoint("TOPLEFT",  clipper, "TOPLEFT",  0, -(i-1)*ROW_H)
                 row:SetPoint("TOPRIGHT", clipper, "TOPRIGHT", 0, -(i-1)*ROW_H)
@@ -578,38 +505,30 @@ local function CCS_GetOrCreatePopup()
     for i = 1, MAX_VISIBLE do
         local row = CreateFrame("Button", nil, clipper)
         row:SetHeight(ROW_H)
-        row._check = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row._check:SetPoint("LEFT", row, "LEFT", 6, 0)
-        row._check:SetWidth(14)
-        row._check:SetJustifyH("LEFT")
         row._text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
--- Register both so applyFont reaches pooled menu rows too.
+        -- Register it so applyFont reaches pooled menu rows too.
         CCS._ddLabels[#CCS._ddLabels + 1] = row._text
-        CCS._ddLabels[#CCS._ddLabels + 1] = row._check
         -- Capture face/size/flags now so a pooled row can restore exactly.
         row._text._ccsFace, row._text._ccsSize, row._text._ccsFlags = row._text:GetFont()
 
         row._text._ccsFace  = row._text._ccsFace  or "Fonts\\FRIZQT__.TTF"
         row._text._ccsSize  = row._text._ccsSize  or 12
         row._text._ccsFlags = row._text._ccsFlags or ""
-        row._text:SetPoint("LEFT", row._check, "RIGHT", 2, 0)
         row._text:SetJustifyH("LEFT")
-        if flat then
-            local gr, gg, gb = unpack(CCS.ACCENT)
-            row._sel = CCS.NewTexture(row, nil, "BACKGROUND")
-            row._sel:SetAllPoints()
-            if row._sel.SetGradient and CreateColor then
-                row._sel:SetColorTexture(1, 1, 1, 1)
-                row._sel:SetGradient("HORIZONTAL", CreateColor(gr, gg, gb, 0.30), CreateColor(gr, gg, gb, 0.03))
-            else
-                row._sel:SetColorTexture(gr, gg, gb, 0.18)
-            end
-            row._bar = CCS.NewTexture(row, nil, "ARTWORK")
-            row._bar:SetPoint("TOPLEFT"); row._bar:SetPoint("BOTTOMLEFT")
-            row._bar:SetWidth(2); row._bar:SetColorTexture(gr, gg, gb, 1)
-            row._tag = CCS._makeFontString(row, "OVERLAY", "GameFontDisableSmall")
-            row._tag:SetText("default")
+        local gr, gg, gb = unpack(CCS.ACCENT)
+        row._sel = CCS.NewTexture(row, nil, "BACKGROUND")
+        row._sel:SetAllPoints()
+        if row._sel.SetGradient and CreateColor then
+            row._sel:SetColorTexture(1, 1, 1, 1)
+            row._sel:SetGradient("HORIZONTAL", CreateColor(gr, gg, gb, 0.30), CreateColor(gr, gg, gb, 0.03))
+        else
+            row._sel:SetColorTexture(gr, gg, gb, 0.18)
         end
+        row._bar = CCS.NewTexture(row, nil, "ARTWORK")
+        row._bar:SetPoint("TOPLEFT"); row._bar:SetPoint("BOTTOMLEFT")
+        row._bar:SetWidth(2); row._bar:SetColorTexture(gr, gg, gb, 1)
+        row._tag = CCS._makeFontString(row, "OVERLAY", "GameFontDisableSmall")
+        row._tag:SetText("default")
         local hl = CCS.NewTexture(row, nil, "HIGHLIGHT")
         hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.1)
         local prev = CreateFrame("Button", nil, row)
@@ -671,7 +590,7 @@ local function CCS_CreateDropdown(parent, width, height, fontSize)
     wash:SetPoint("TOPLEFT", 1, -1); wash:SetPoint("BOTTOMRIGHT", -1, 1)
     wash:SetColorTexture(1, 1, 1, CCS.HOVER_WASH)
     CCS.KeepInside(btn, wash)
-    if CCS.CRISP_EDGES then CCS.KeepWhole(btn) end
+    CCS.KeepWhole(btn)
 
     local fontFace, _, fontFlags = GameFontHighlightSmall:GetFont()
     btn._label = btn:CreateFontString(nil, "OVERLAY")
@@ -692,20 +611,14 @@ local function CCS_CreateDropdown(parent, width, height, fontSize)
     btn._label:SetText("--")
 
     local arrow = CCS.NewTexture(btn, nil, "OVERLAY")
-    arrow:SetTexture("Interface\\AddOns\\CustomCountdownSounds\\media\\down_arrow")
-    arrow:SetSize(7, 10)
-    arrow:SetPoint("RIGHT", btn, "RIGHT", -6, 0)
     arrow:SetVertexColor(0.8, 0.8, 0.8, 1)
+    arrow:SetTexture(CCS.MEDIA_DIR .. "chevron")
+    arrow:SetSize(10, 10)
+    arrow:SetPoint("RIGHT", btn, "RIGHT", -7, 0)
     btn._arrow = arrow
-    if CCS.NEW_DROPDOWN then
-        arrow:SetTexture(CCS.MEDIA_DIR .. "chevron")
-        arrow:SetSize(10, 10)
-        arrow:SetPoint("RIGHT", btn, "RIGHT", -7, 0)
-    end
 
     -- Open state: gold border, arrow pointing up.
     function btn:SetOpenLook(open)
-        if not CCS.NEW_DROPDOWN then return end
         self._open = open and true or false
         if self._open then
             local r, g, b = unpack(CCS.ACCENT)
@@ -737,13 +650,7 @@ local function CCS_CreateDropdown(parent, width, height, fontSize)
         local popup = CCS_GetOrCreatePopup()
         if popup:IsShown() and popup._owner == self then popup:Hide(); return end
 
-        local flat = CCS.NEW_DROPDOWN
-        local ROW_H, PAD, SCROLL_W, SEARCH_H = popupSizes()
         local hasSearch = self._widePreview or self._wantSearch
-        -- _noScroll hides the empty scroll column (hasSearch overrides).
-        local noScroll  = self._noScroll and not hasSearch
-        local scrollW   = noScroll and 0 or SCROLL_W
-
         popup._owner    = self
         popup._allItems = self._items
         popup._items    = self._items
@@ -751,40 +658,23 @@ local function CCS_CreateDropdown(parent, width, height, fontSize)
         popup._total    = #self._items
         popup._default  = self._defaultSound
 
-        popup._clipper:ClearAllPoints()
-        popup._clipper:SetPoint("BOTTOMRIGHT", popup, "BOTTOMRIGHT", -(PAD + scrollW + (noScroll and 0 or 2)), PAD)
-        if hasSearch then
-            popup._searchBox:Show()
-            popup._searchBox:SetText("")
-            popup._clipper:SetPoint("TOPLEFT", popup, "TOPLEFT", PAD, -(PAD + SEARCH_H + 4))
-        else
-            popup._searchBox:Hide()
-            popup._clipper:SetPoint("TOPLEFT", popup, "TOPLEFT", PAD, -PAD)
-        end
-        popup._track:SetShown(not noScroll)
+        popup._searchBox:SetShown(hasSearch and true or false)
+        if hasSearch then popup._searchBox:SetText("") end
 
         local visible = math.min(#self._items, MAX_VISIBLE)
-        if flat then
-            -- Rows run edge to edge; the scrollbar only takes room when needed.
-            local scrolls = #self._items > MAX_VISIBLE
-            local top     = 1 + PAD + (hasSearch and SEARCH_H or 0)
-            scrollW = scrolls and SCROLL_W or 0
-            popup._track:SetShown(scrolls)
-            popup._track:ClearAllPoints()
-            popup._track:SetPoint("TOPRIGHT",    popup, "TOPRIGHT",    -1, -top)
-            popup._track:SetPoint("BOTTOMRIGHT", popup, "BOTTOMRIGHT", -1, 1 + PAD)
-            popup._clipper:ClearAllPoints()
-            popup._clipper:SetPoint("TOPLEFT",     popup, "TOPLEFT",     1, -top)
-            popup._clipper:SetPoint("BOTTOMRIGHT", popup, "BOTTOMRIGHT", -(1 + scrollW), 1 + PAD)
-        end
-        local pw = hasSearch and (math.max(width * 2, 260) + scrollW + PAD)
-                             or  ((self._popupWidth or width or 110) + scrollW + PAD)
-        local extraH = hasSearch and (SEARCH_H + 4) or 0
-        popup:SetSize(pw, PAD*2 + visible*ROW_H + extraH)
-        if flat then
-            local w = hasSearch and math.max(width * 2, 280) or (self._popupWidth or width or 110)
-            popup:SetSize(w + (hasSearch and 0 or scrollW), 2 + PAD*2 + visible*ROW_H + (hasSearch and SEARCH_H or 0))
-        end
+        -- Rows run edge to edge; the scrollbar only takes room when needed.
+        local scrolls = #self._items > MAX_VISIBLE
+        local top     = 1 + PAD + (hasSearch and SEARCH_H or 0)
+        local scrollW = scrolls and SCROLL_W or 0
+        popup._track:SetShown(scrolls)
+        popup._track:ClearAllPoints()
+        popup._track:SetPoint("TOPRIGHT",    popup, "TOPRIGHT",    -1, -top)
+        popup._track:SetPoint("BOTTOMRIGHT", popup, "BOTTOMRIGHT", -1, 1 + PAD)
+        popup._clipper:ClearAllPoints()
+        popup._clipper:SetPoint("TOPLEFT",     popup, "TOPLEFT",     1, -top)
+        popup._clipper:SetPoint("BOTTOMRIGHT", popup, "BOTTOMRIGHT", -(1 + scrollW), 1 + PAD)
+        local w = hasSearch and math.max(width * 2, 280) or (self._popupWidth or width or 110)
+        popup:SetSize(w + (hasSearch and 0 or scrollW), 2 + PAD*2 + visible*ROW_H + (hasSearch and SEARCH_H or 0))
         -- popup on UIParent; match owner scale.
         local ownerEff = self:GetEffectiveScale()
         local puEff    = UIParent:GetEffectiveScale()
