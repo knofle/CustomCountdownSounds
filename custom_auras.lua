@@ -213,8 +213,7 @@ local function commitSpellID(row, text)
     -- New aura has no sound until one is chosen.
     print("|cffffff00CCS:|r Added "
         .. ((info and info.name) or ("spell " .. spellID))
-        .. (CCS.SOUND_CHIPS and ". Pick a sound to start using it."
-                          or ". Tick its box and pick a sound to start using it."))
+        .. ". Tick its box and pick a sound to start using it.")
 
     CCS.RefreshSounds()
     if CCS._fullRebuild then CCS._fullRebuild() end
@@ -264,7 +263,7 @@ function CCS.AcquireAddAuraButton(parent, idx)
         })
         box:SetBackdropColor(0.05, 0.05, 0.05, 1)
         box:SetBackdropBorderColor(CCS.EDGE_REST, CCS.EDGE_REST, CCS.EDGE_REST, 1)
-        if CCS.CRISP_EDGES then CCS.KeepWhole(box) end
+        CCS.KeepWhole(box)
 
         local eb = CreateFrame("EditBox", nil, box)
         eb:SetAllPoints()
